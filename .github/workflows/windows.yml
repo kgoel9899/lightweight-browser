@@ -76,9 +76,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: 'test-images-${{ matrix.version }}', path: tests/out, if-no-files-found: ignore }
+  # The Microsoft Store package of the C++ version.
+  store:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: 'feather-cpp', path: 'cpp/build' }
+      - run: ./store/pack.ps1 cpp/build/Feather.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: 'feather-store', path: 'store/out/*.msix' }
+      - name: Install the package, test it, remove it
+        run: ./tests/store.ps1 (Get-Item store/out/*.msix)
+      - name: Microsoft's own check for Store apps
+        if: ${{ !cancelled() }}
+        run: ./tests/store-check.ps1 (Get-Item store/out/*.msix)
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'test-images-store', path: tests/out, if-no-files-found: ignore }
   # Keeps the newest screenshots and figures on their own branch, so they can be opened on GitHub.
   images:
-    needs: test
+    needs: [test, store]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

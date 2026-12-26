@@ -3,6 +3,7 @@
 #include <bcrypt.h>
 #include <shlobj.h>
 #include <winhttp.h>
+#include <appmodel.h>
 
 #include <algorithm>
 #include <cstdarg>
@@ -272,6 +273,13 @@ std::wstring LocalAppData() {
   if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &p)) && p) r = p;
   CoTaskMemFree(p);
   return r;
+}
+// Installed from the Microsoft Store, the app has a folder of its own that goes when the app is removed.
+std::wstring DefaultDataDir() {
+  wchar_t family[128];
+  UINT32 n = 128;
+  if (GetCurrentPackageFamilyName(&n, family) == ERROR_SUCCESS) return Join(Join(Join(LocalAppData(), L"Packages"), family), L"LocalState");
+  return Join(LocalAppData(), L"Feather");
 }
 std::wstring ExePath() {
   std::wstring s(MAX_PATH, 0);

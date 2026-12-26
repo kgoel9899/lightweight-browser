@@ -365,7 +365,7 @@ static bool HandOver(const std::wstring& cls) {
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
   Args a = ParseArgs(GetCommandLineW());
-  g.dataDir = a.data.empty() ? Join(LocalAppData(), L"Feather") : a.data;
+  g.dataDir = a.data.empty() ? DefaultDataDir() : a.data;
   if (!a.data.empty()) { extraArgs = a.engine; g.chromeDir = a.chrome; }
   MakeDirs(g.dataDir);
   std::string key = Utf8(Lower(g.dataDir));

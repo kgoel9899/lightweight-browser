@@ -40,6 +40,7 @@ std::vector<std::wstring> ListDir(const std::wstring& dir, bool dirs);
 bool LoadJson(const std::wstring& path, Json& out);
 bool SaveJson(const std::wstring& path, const Json& v);
 std::wstring LocalAppData();
+std::wstring DefaultDataDir();
 std::wstring ExePath();
 std::string Asset(const wchar_t* name);  // a file from shared/, stored in the program itself
 
