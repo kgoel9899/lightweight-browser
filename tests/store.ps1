@@ -22,11 +22,12 @@ try {
   Start-Process "shell:AppsFolder\$($app.PackageFamilyName)!Feather"; Start-Sleep 5
   $p = Get-Process Feather -ErrorAction SilentlyContinue
   Check 'opens from the Start menu' ($p -and $p.MainWindowHandle -ne 0)
-  Start-Process $alias 'https://example.com/'; Start-Sleep 8; $p.Refresh()
+  Start-Process $alias 'https://example.com/'
+  for ($i = 0; $i -lt 30 -and $p.MainWindowTitle -notmatch 'Example'; $i++) { Start-Sleep 1; $p.Refresh() }   # the engine's first start sets it up
   Check 'a second start opens a page in the same window' (@(Get-Process Feather).Count -eq 1 -and $p.MainWindowTitle -match 'Example') $p.MainWindowTitle
   $p.CloseMainWindow() | Out-Null; $p.WaitForExit(8000) | Out-Null
   Check 'closes cleanly' $p.HasExited
-  Check 'keeps its data in its own folder' ((Test-Path "$data\settings.json") -and (Test-Path "$data\Engine") -and $before -eq (Test-Path "$env:LOCALAPPDATA\Feather")) ((Get-ChildItem $data).Name -join ', ')
+  Check 'keeps its data in its own folder' ((Test-Path "$data\profiles.json") -and (Test-Path "$data\Engine") -and $before -eq (Test-Path "$env:LOCALAPPDATA\Feather")) ((Get-ChildItem $data).Name -join ', ')
   # The usual tests, with the installed app and a folder inside its own.
   $env:FEATHER = $alias; $env:FEATHER_CLASS = 'FeatherWindow'; $env:FEATHER_DATA = "$data\test"
   foreach ($s in 'shortcuts', 'windows-and-pages', 'menus-and-session', 'import-and-extensions', 'web-store', 'memory-saver') {
