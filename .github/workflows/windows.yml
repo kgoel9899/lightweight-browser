@@ -2,7 +2,7 @@ name: Build and test on Windows
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', 'licenses/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,23 +10,38 @@ concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: false   # a running test finishes; only the newest waiting one is kept
 jobs:
-  build-cpp:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [cpp, rust]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -q && sudo apt-get install -yq g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis
-      - run: make -C cpp -j4 installer
+      - if: matrix.version == 'rust'
+        run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu && rustup default stable
+      - run: make -C ${{ matrix.version }} -j4 installer
       - uses: actions/upload-artifact@v4
-        with: { name: feather-cpp, path: 'cpp/build/*.exe' }
-  test-cpp:
-    needs: build-cpp
+        with: { name: 'feather-${{ matrix.version }}', path: '${{ matrix.version }}/build/*.exe' }
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: cpp, id: Feather, class: FeatherWindow }
+          - { version: rust, id: FeatherRust, class: FeatherRustWindow }
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      FEATHER: ${{ github.workspace }}\${{ matrix.version }}\build\${{ matrix.id }}.exe
+      FEATHER_CLASS: ${{ matrix.class }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: { name: feather-cpp, path: cpp/build }
+        with: { name: 'feather-${{ matrix.version }}', path: '${{ matrix.version }}/build' }
       - name: Shortcuts and tabs
         if: always()
         run: node tests/run.mjs shortcuts
@@ -41,16 +56,19 @@ jobs:
         run: node tests/run.mjs memory-saver
       - name: Install, run the installed copy, uninstall
         if: always()
-        run: ./tests/installer.ps1 cpp/build/Feather-Setup-1.0.0.exe Feather
+        run: ./tests/installer.ps1 ${{ matrix.version }}/build/${{ matrix.id }}-Setup-1.0.0.exe ${{ matrix.id }}
       - name: Memory against Chrome
         if: always()
-        run: node tests/compare-memory.mjs
+        run: node tests/compare-memory.mjs $env:FEATHER
+      - name: Unit tests
+        if: always() && matrix.version == 'rust'
+        run: cargo test --manifest-path rust/Cargo.toml
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: test-images-cpp, path: tests/out, if-no-files-found: ignore }
+        with: { name: 'test-images-${{ matrix.version }}', path: tests/out, if-no-files-found: ignore }
   # Keeps the newest screenshots and figures on their own branch, so they can be opened on GitHub.
   images:
-    needs: test-cpp
+    needs: test
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
