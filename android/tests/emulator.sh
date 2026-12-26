@@ -16,7 +16,16 @@ printf 'hw.ramSize=%s\nhw.lcd.width=1080\nhw.lcd.height=2280\nhw.lcd.density=420
 nohup "$sdk/emulator/emulator" -avd feather -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory "$ram" -cores "$(nproc)" > /tmp/emulator.log 2>&1 &
 for _ in $(seq 150); do
   kill -0 $! 2>/dev/null || break
-  [ "$(timeout 5 "$sdk/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { echo "Android $api is up"; exit 0; }
+  [ "$(timeout 5 "$sdk/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
   sleep 2
 done
-echo "The emulator didn't start"; tail -40 /tmp/emulator.log; exit 1
+adb() { timeout 60 "$sdk/platform-tools/adb" "$@"; }
+if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]; then echo "The emulator didn't start"; tail -40 /tmp/emulator.log; exit 1; fi
+# A freshly made phone is busy for a while. Wait until it has calmed down, and keep its "isn't responding" boxes away.
+adb shell 'settings put global hide_error_dialogs 1; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0'
+for _ in $(seq 24); do
+  load=$(adb shell cat /proc/loadavg | cut -d. -f1)
+  [ "${load:-9}" -lt 4 ] && break
+  sleep 5
+done
+echo "Android $api is up, load $(adb shell cat /proc/loadavg)"

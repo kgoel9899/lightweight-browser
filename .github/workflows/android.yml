@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    permissions: { contents: write } # for the last step only
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env: { JAVA_TOOL_OPTIONS: '' }
@@ -59,3 +60,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: android-results, path: android/tests/out, if-no-files-found: ignore }
+      # Keeps the newest build, screenshots and figures on their own branch, so they can be opened on GitHub.
+      - name: Publish pictures
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub/images" && cp android/Feather-debug-signed.apk "$RUNNER_TEMP/pub/" && cp -r android/tests/out/. "$RUNNER_TEMP/pub/images/" || true
+          cd "$RUNNER_TEMP/pub" && git init -q -b android-test-images
+          git config user.name "${{ github.event.head_commit.author.name || github.actor }}"
+          git config user.email "${{ github.event.head_commit.author.email || format('{0}@users.noreply.github.com', github.actor) }}"
+          git add -A && git commit -qm "Android build and test images from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-test-images

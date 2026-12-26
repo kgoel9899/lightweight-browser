@@ -39,6 +39,7 @@ sh(`pm clear ${APP}`);
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0');
 sh('cmd uimode night no; settings put system accelerometer_rotation 0; logcat -c');
 key('KEYCODE_WAKEUP'); sh('wm dismiss-keyguard');
+for (let i = 0; i < 6 && screen().some(n => /isn't responding/.test(n.text)); i++) await tap('Wait', 2000).catch(() => {}); // the phone's own trouble, not ours
 
 await part('Start', async () => {
   const s = start();
