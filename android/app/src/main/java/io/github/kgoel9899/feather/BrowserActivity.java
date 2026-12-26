@@ -430,12 +430,26 @@ public class BrowserActivity extends Activity {
         for (Tab t : tabs) if (t != front && t.web != null) l.add(new Saver.Item(t.id, now - t.hiddenAt, app.set.awake(t.host())));
         List<Integer> ids = Saver.free(l, app.set.keepReady, app.set.freeAfter * 60_000L, all);
         int[] left = {ids.size()};
+        boolean[] any = {false};
         if (ids.isEmpty() && then != null) then.run();
         for (Tab t : new ArrayList<>(tabs)) if (ids.contains(t.id)) t.busy(b -> {
-            if (b.isEmpty() && t != front) t.free();
-            if (--left[0] == 0 && then != null) then.run();
+            if (b.isEmpty() && t != front && t.web != null) { t.free(); any[0] = true; }
+            if (--left[0] > 0) return;
+            if (any[0]) tidy();
+            if (then != null) then.run();
         });
     }
+    /**
+     * All pages share one engine process, and it holds on to what closed pages used until it next cleans up. Telling it
+     * that memory is short makes it clean up now. Android's own signal goes the same way.
+     */
+    private void tidy() {
+        long now = SystemClock.elapsedRealtime();
+        if (visible && now - tidied < 30_000) return;
+        tidied = now;
+        main.postDelayed(() -> app.onTrimMemory(TRIM_MEMORY_RUNNING_CRITICAL), visible ? 1500 : 200);
+    }
+    private long tidied;
 
     // ---------------------------------------------------------------- between starts
 
