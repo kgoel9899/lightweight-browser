@@ -8,9 +8,10 @@ if [ ! -d "$sdk/system-images/android-$api/google_apis/x86_64" ] || [ ! -x "$sdk
   (yes 2>/dev/null || true) | "$bin/sdkmanager" --install "$image" emulator platform-tools > /tmp/sdk.log 2>&1 || { grep -v '%' /tmp/sdk.log | tail -20; exit 1; }
 fi
 [ "${3:-}" = get ] && exit 0
-export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
+export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}; mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$bin/avdmanager" create avd --force -n feather -k "$image" -d pixel_6 > /dev/null
 avd=$ANDROID_AVD_HOME/feather.avd
+sed -i '/^hw.ramSize\|^hw.lcd\|^disk.dataPartition.size\|^hw.keyboard=/d' "$avd/config.ini"
 printf 'hw.ramSize=%s\nhw.lcd.width=1080\nhw.lcd.height=2280\nhw.lcd.density=420\ndisk.dataPartition.size=3G\nhw.keyboard=yes\n' "$ram" >> "$avd/config.ini"
 nohup "$sdk/emulator/emulator" -avd feather -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory "$ram" -cores "$(nproc)" > /tmp/emulator.log 2>&1 &
 for _ in $(seq 150); do
