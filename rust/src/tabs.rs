@@ -418,6 +418,7 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
                 if t.unfinished.borrow().is_none() {
                     w.show_url(false);
                 }
+                w.layout(); // the buttons in the address bar depend on the address
                 w.redraw(false);
             }
             app().session_dirty.set(true);

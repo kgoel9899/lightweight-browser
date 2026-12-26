@@ -231,7 +231,7 @@ static void Wire(Tab* t) {
         bool host = UrlHost(url) != UrlHost(t->url);
         t->url = url;
         if (host && t->icon) { DeleteObject(t->icon); t->icon = nullptr; }
-        if (Fronts(t)) { if (!t->omniTyped) t->win->ShowUrl(); t->win->Redraw(); }
+        if (Fronts(t)) { if (!t->omniTyped) t->win->ShowUrl(); t->win->Layout(); t->win->Redraw(); }  // the buttons in the address bar depend on the address
         g.sessionDirty = true;
       }).Get(), &k);
 
