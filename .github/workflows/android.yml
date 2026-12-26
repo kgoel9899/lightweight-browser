@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}-${{ github.event_name }}
+  group: android-${{ github.ref }}-${{ github.event_name }}-${{ inputs.api }}-${{ inputs.memory }}
   cancel-in-progress: true
 jobs:
   test:

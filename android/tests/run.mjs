@@ -241,6 +241,20 @@ await part('Look', async () => {
   sh('settings put system user_rotation 0');
   await sleep(1500);
 });
+await part('Real sites', async () => {
+  for (const u of ['https://en.wikipedia.org/wiki/Feather', 'https://github.com/torvalds/linux', 'https://www.bbc.com/news', 'https://news.ycombinator.com/']) { open(u); await sleep(6000); }
+  check('open', (await pages()).some(t => /Hacker News/.test(t.title)), (await pages()).map(t => t.title).join(' | '));
+  shot('real-site');
+  await tap(/switch tabs$/);
+  shot('real-tabs');
+  await back();
+  open('https://accounts.google.com/');
+  check("Google's sign-in page opens", await see(/^(Sign in|Email or phone)$/, 20000), screen().map(n => n.text).join('|'));
+  shot('google-sign-in');
+  await menu('New tab');
+  await sleep(800);
+  shot('new-tab-used');
+});
 const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes('AndroidRuntime') || l.includes('DEBUG')).slice(0, 40).join('\n');
 check('no crash in the phone\'s log', !/FATAL EXCEPTION[\s\S]*feather/.test(crash), '\n' + crash);
 writeFileSync(out + 'results.json', JSON.stringify(results, null, 1));
