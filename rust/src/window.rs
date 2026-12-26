@@ -390,7 +390,10 @@ impl Window {
                     let Some(w) = app().window(h) else { return };
                     w.toast(&match r {
                         Ok(name) => format!("{name} was added. Find it under the puzzle button."),
-                        Err(e) => e,
+                        Err(e) => {
+                            crate::app::log(&format!("adding an extension from the store: {e}"));
+                            e
+                        }
                     });
                     app().refresh();
                 });
