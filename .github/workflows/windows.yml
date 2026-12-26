@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.ref }}
-  cancel-in-progress: false   # a running test finishes; only the newest waiting one is kept
+  group: test-${{ github.ref }}
+  cancel-in-progress: true   # only the newest push is worth testing
 jobs:
   build:
     strategy:
