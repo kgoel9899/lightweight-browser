@@ -1,30 +1,75 @@
 # Feather
 
-A small, fast web browser for Windows that works like Chrome and is built to use less memory.
+A small, fast web browser for Windows that works like Chrome and uses much less memory once tabs sit in the
+background. It comes in two versions that do the same: one in C++ and one in Rust.
 
-Feather draws its own window, tabs, address bar and new tab page in plain Win32 code, and shows
-web pages with the Chromium engine that already ships with Windows (Microsoft Edge WebView2).
-Websites, video, passwords, developer tools and Chrome extensions run on the same engine family
-as Chrome, without a second copy of Chromium on your disk.
+![New tab page](docs/images/new-tab.png)
 
-Two versions live here:
+Feather draws its own window, tabs, address bar and new tab page in plain Win32 code. Web pages are shown by
+Microsoft Edge WebView2, the Chromium engine that Windows already has and keeps up to date. So pages behave as they do
+in Chrome, and the whole installer is under 1 MB.
 
-| Folder  | What it is                          | State       |
-|---------|-------------------------------------|-------------|
-| `cpp/`  | C++20, Win32, no framework          | in testing  |
-| `rust/` | The same browser written in Rust    | coming next |
+## Memory
 
-This is work in progress. The documents in `docs/` and the test images are being added as each
-part is checked.
+Task Manager's figure for ten real sites, on the same Windows PC ([how it was measured](docs/PERFORMANCE.md)):
 
-## Build the C++ version
+| | Feather | Chrome |
+|---|---|---|
+| One empty tab | 2 MB | 188 to 195 MB |
+| Ten tabs, just opened | 1.2 to 1.4 GB | 1.3 to 1.8 GB |
+| Ten tabs, three minutes later | **174 to 264 MB** | 833 to 1,523 MB |
 
-It is cross-compiled with MinGW-w64, from Linux, WSL or MSYS2:
+The big difference comes from putting background tabs to sleep. A tab you're looking at costs about the same in both.
+
+## What it does
+
+- Tabs that you can drag, pin, mute and pull out into a window, and that come back after a restart
+- [Chrome's shortcuts](docs/SHORTCUTS.md), and an address bar with suggestions and completion
+- Extensions: import the ones you have in Chrome, or press **Add to Feather** on a Chrome Web Store page
+- Import of bookmarks and history from Chrome
+- Profiles, incognito windows, bookmarks, history, downloads, find, print, zoom, full screen, developer tools
+- Saved passwords and signing in to websites
+- A memory saver you can tune, with a list of sites that stay awake
+
+| | |
+|---|---|
+| ![Importing from Chrome](docs/images/import-from-chrome.png) | ![An extension from the Chrome Web Store](docs/images/chrome-web-store.png) |
+| ![Incognito](docs/images/incognito.png) | ![Find in the page](docs/images/find.png) |
+
+## What it can't do
+
+- **Sync with a Google account.** Google keeps that for Chrome. Websites, Google's included, keep you signed in, but
+  Google sometimes refuses sign-in in browsers built on another company's engine.
+- **Bring over Chrome's passwords and cookies.** Chrome locks them to itself. You sign in to each site once more, and
+  Feather can save the password then.
+- Notifications from websites that are closed, page translation, and casting to a TV.
+- Extensions in the old format (Manifest V2), which Chrome has dropped too, and starting an extension that has no
+  pop-up from its toolbar button.
+- Run on anything but Windows 10 and 11 (64-bit).
+
+## Get it
+
+Open the newest green run under [Actions](https://github.com/kgoel9899/lightweight-browser/actions) and download
+`feather-cpp` or `feather-rust` under Artifacts. The installer isn't signed yet, so Windows warns about it:
+[how to give Feather to friends](docs/SHARING.md) explains what to click and how to get rid of the warning.
+
+The two versions can be installed side by side. Each keeps its own data.
+
+## Build it
+
+On Linux, WSL or a GitHub Actions machine:
 
 ```sh
-sudo apt install g++-mingw-w64-x86-64-posix nsis make
-cd cpp && make -j
+sudo apt install g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis make
+make -C cpp installer      # cpp/build/Feather.exe and Feather-Setup-1.0.0.exe
+make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.0.0.exe; needs rustup
 ```
 
-The result is `cpp/build/Feather.exe`. It needs the WebView2 runtime, which Windows 11 and
-up-to-date Windows 10 already have.
+## More
+
+[How it's built](docs/ARCHITECTURE.md) · [Performance](docs/PERFORMANCE.md) · [Testing](docs/TESTING.md) ·
+[Shortcuts](docs/SHORTCUTS.md) · [Sharing](docs/SHARING.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md)
+
+No licence has been chosen yet, so the code is all rights reserved for now. Parts by others are listed in
+[third-party notices](third_party/THIRD-PARTY-NOTICES.txt).
