@@ -1,0 +1,44 @@
+plugins { id 'com.android.application' }
+
+// signing.properties (never in the repo) names the key that updates must be signed with. Without it, a build is signed
+// with this machine's debug key: fine for trying it out, but it can't replace a copy signed with the real key.
+def key = new Properties()
+def keyFile = rootProject.file('signing.properties')
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'io.github.kgoel9899.feather'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.kgoel9899.feather'
+        minSdk 28        // Android 9: the first one where incognito can have a data folder of its own
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) own {
+            storeFile rootProject.file(key.storeFile)
+            storePassword key.password
+            keyAlias key.alias
+            keyPassword key.password
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig keyFile.exists() ? signingConfigs.own : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    dependenciesInfo { includeInApk false }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+
+// No libraries in the app itself: that's most of why it's small.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

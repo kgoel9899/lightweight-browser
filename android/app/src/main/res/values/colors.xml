@@ -1,0 +1,14 @@
+<resources>
+    <!-- The same colours as Feather's own pages on Windows (shared/pages.html). -->
+    <color name="brand">#0b7a6c</color>
+    <color name="bg">#ffffff</color>
+    <color name="side">#f0f4f3</color>
+    <color name="pill">#e6ecea</color>
+    <color name="text">#1f2424</color>
+    <color name="dim">#5d6766</color>
+    <color name="line">#dee4e2</color>
+    <color name="accent">#0b7a6c</color>
+    <color name="on_accent">#ffffff</color>
+    <color name="bad">#c53929</color>
+    <bool name="light_bars">true</bool>
+</resources>

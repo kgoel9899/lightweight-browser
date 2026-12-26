@@ -1,0 +1,12 @@
+<resources>
+    <color name="bg">#1f2225</color>
+    <color name="side">#272b2e</color>
+    <color name="pill">#33383c</color>
+    <color name="text">#e8ebed</color>
+    <color name="dim">#9ea6ab</color>
+    <color name="line">#3e4347</color>
+    <color name="accent">#5ec8b4</color>
+    <color name="on_accent">#0f1e1c</color>
+    <color name="bad">#f28b82</color>
+    <bool name="light_bars">false</bool>
+</resources>

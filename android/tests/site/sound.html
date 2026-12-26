@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sound</title>
+<body style="font:18px/1.6 sans-serif;margin:16px"><h1>Sound</h1><button id="play" style="font:inherit;padding:14px 30px">Play</button><p><button id="wide" style="font:inherit;padding:14px 30px">Whole screen</button></p><audio id="a" loop></audio>
+<script>
+// Two minutes of a quiet tone, made here so that no file is needed.
+const n=8000*120,b=new DataView(new ArrayBuffer(44+n)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt()));
+s(0,'RIFF');b.setUint32(4,36+n,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);s(36,'data');b.setUint32(40,n,true);
+for(let i=0;i<n;i++)b.setUint8(44+i,128+20*Math.sin(i*2*Math.PI*440/8000));
+a.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));play.onclick=()=>a.play();wide.onclick=()=>document.body.requestFullscreen();
+</script>

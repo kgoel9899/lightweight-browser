@@ -1,0 +1,50 @@
+name: Build and test on Android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '!android/**.md', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      memory: { description: 'Rounds of the memory comparison with Chrome (0 = none)', default: '0' }
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env: { JAVA_TOOL_OPTIONS: '' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Build and logic tests
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          ./gradlew --no-daemon -q testReleaseUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Feather-debug-signed.apk && ls -l Feather-debug-signed.apk
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with: { name: feather-android, path: android/Feather-debug-signed.apk }
+      - name: Start Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && sleep 1 && ls -l /dev/kvm && nproc && free -m
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          android/tests/emulator.sh 36 4096
+      - run: adb install -r android/Feather-debug-signed.apk
+      - name: Test on the device
+        if: ${{ github.event_name == 'push' || inputs.memory == '0' }}
+        run: node android/tests/run.mjs
+      - name: Memory against Chrome
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.memory != '0' }}
+        run: node android/tests/compare-memory.mjs ${{ inputs.memory }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: android-results, path: android/tests/out, if-no-files-found: ignore }
