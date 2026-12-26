@@ -6,6 +6,8 @@ export default async ({ start, ended }) => {
   // Address bar
   await ui.go('localhost:8123/b.html'); await title('and another', 'Page B');
   await ui.key('ctrl+l'); await ui.type('localhost:8123/a', 600); await ui.shot('completion'); await ui.key('Return'); await title('the address bar finishes an address seen before', 'Page A');
+  await ui.go('localhost:8123/b.html'); await title('back to the other', 'Page B');
+  await ui.key('ctrl+l'); await ui.type('localh', 1500); await ui.shot('suggestions'); await ui.key('Return'); await title('also after search suggestions have come in', 'Page A');
   // Menus
   await ui.key('alt+f', 900); await ui.shot('menu'); await ui.key('escape');
   await ui.key('alt+f', 900); await ui.key('s'); await title('the menu opens Settings', 'Settings');

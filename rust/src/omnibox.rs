@@ -54,6 +54,7 @@ pub struct Omni {
     ours: Cell<bool>, // the change to the text is being made by us
     turn: Cell<i32>,
     web: RefCell<Vec<String>>,
+    completed: RefCell<Option<Suggestion>>, // the address the box was completed to
     pointer: Cell<isize>,
 }
 
@@ -129,7 +130,7 @@ impl Window {
         o.typed.replace(self.edit_text());
         o.turn.set(o.turn.get() + 1);
         o.web.take();
-        self.build_suggestions();
+        self.build_suggestions(false);
         let q = o.typed.borrow().trim().to_string();
         // Ask the search engine for suggestions, as Chrome does; never from an incognito window, and never for
         // something that looks like an address with more than a host in it.
@@ -153,8 +154,7 @@ impl Window {
             let (Some(found), Some(w)) = (found, app().window(h)) else { return };
             if w.omni.turn.get() == turn && w.omni.editing.get() {
                 w.omni.web.replace(found);
-                w.omni.no_completion.set(true); // only the list changes now, not the text
-                w.build_suggestions();
+                w.build_suggestions(true);
             }
         });
     }
@@ -194,7 +194,8 @@ impl Window {
         Some(item(Kind::History, &best, &title, &url))
     }
 
-    fn build_suggestions(&self) {
+    /// `same_text`: only the list changes, not what's in the box.
+    fn build_suggestions(&self, same_text: bool) {
         let o = &self.omni;
         let q = o.typed.borrow().trim().to_string();
         o.picked.set(0);
@@ -213,8 +214,11 @@ impl Window {
         };
         let as_search = item(Kind::Search, &q, &search_name, &search);
         let fixed = fix_url(&q);
-        l.extend(self.complete(&q));
-        o.no_completion.set(false);
+        if !same_text {
+            o.completed.replace(self.complete(&q));
+            o.no_completion.set(false);
+        }
+        l.extend(o.completed.borrow().clone());
         l.push(if fixed.is_empty() { as_search.clone() } else { item(Kind::Address, &q, "", &fixed) });
         seen.extend(l.iter().map(|s| key(&s.url)));
 
@@ -348,7 +352,7 @@ impl Window {
                         let typed = o.typed.borrow().clone();
                         self.set_text(&typed);
                         o.no_completion.set(true);
-                        self.build_suggestions();
+                        self.build_suggestions(false);
                     }
                     _ => return false,
                 }

@@ -79,8 +79,7 @@ void Window::OmniChanged() {
         Window* w = FindWindowOf(h);
         if (!w || w->sugSeq != seq || !w->editing) return;
         w->webSug = r;
-        w->deleting = true;  // only the list changes now, not the text
-        w->BuildSuggestions();
+        w->BuildSuggestions(true);
       });
     });
   }
@@ -88,10 +87,11 @@ void Window::OmniChanged() {
 
 static std::wstring SearchUrl(const std::wstring& q) { return Replace(g.set.search, L"%s", UrlEncode(q)); }
 
-void Window::BuildSuggestions() {
+void Window::BuildSuggestions(bool sameText) {
   const std::wstring q = Trim(typed);
   sug.clear();
   sugSel = -1;
+  if (!sameText) completed.clear();
   if (q.empty()) { HideList(); return; }
   std::map<std::wstring, bool> seen;
   auto key = [](const std::wstring& u) { return Lower(PrettyUrl(u)); };
@@ -102,7 +102,7 @@ void Window::BuildSuggestions() {
 
   // Finish the address of a site visited before: "git" becomes "github.com".
   const std::wstring lq = Lower(q);
-  if (q.find(L' ') == std::wstring::npos && !typed.empty() && !iswspace(typed.back())) {
+  if (!sameText && q.find(L' ') == std::wstring::npos && !typed.empty() && !iswspace(typed.back())) {
     std::wstring best;
     const Visit* bv = nullptr;
     for (auto* v : profile->history.Search(q, 12)) {
@@ -131,14 +131,17 @@ void Window::BuildSuggestions() {
         if (Trim(typed) == typed) {
           SetWindowTextW(edit, shown.c_str());
           SendMessageW(edit, EM_SETSEL, shown.size(), typed.size());
-          sug.insert(sug.begin(), {Suggestion::History, best, bv->title, url, 0});
-          seen[key(url)] = true;
+          completed = {{Suggestion::History, best, bv->title, url, 0}};
         }
         SetWindowLongPtrW(edit, GWLP_USERDATA, 0);
       }
     }
   }
   deleting = false;
+  if (!completed.empty()) {
+    sug.insert(sug.begin(), completed[0]);
+    seen[key(completed[0].url)] = true;
+  }
 
   // Tabs that are already open.
   int tabsN = 0;

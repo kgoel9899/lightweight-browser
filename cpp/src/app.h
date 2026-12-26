@@ -125,6 +125,7 @@ struct Window {
   bool editing = false, inEdit = false, deleting = false;
   int sugSeq = 0;
   std::vector<std::wstring> webSug;
+  std::vector<Suggestion> completed;  // the address the box was completed to, if any
   std::vector<std::wstring> tileUrls;
   ULONGLONG shownAt = 0;
 
@@ -157,7 +158,7 @@ struct Window {
   void OmniChanged();
   void OmniGo(bool newTab, bool addCom, bool newWindow);
   bool OmniKey(UINT vk);
-  void BuildSuggestions();
+  void BuildSuggestions(bool sameText = false);  // sameText: only the list changes, not what's in the box
   void ShowList();
   void HideList();
   void PaintList(HDC dc);
