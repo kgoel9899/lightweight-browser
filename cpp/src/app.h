@@ -171,6 +171,7 @@ struct Window {
 
 struct App {
   std::wstring dataDir;
+  std::wstring chromeDir;             // tests only: a Chrome folder other than the real one
   HWND msg = nullptr;                       // hidden window for posted work and single-instance messages
   Settings set;
   std::vector<std::unique_ptr<Profile>> profiles;

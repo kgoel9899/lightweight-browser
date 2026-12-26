@@ -10,7 +10,7 @@ using std::min;
 #include <gdiplus.h>
 
 App g;
-static std::wstring extraArgs;  // for tests: --engine-args, only together with --data-dir
+static std::wstring extraArgs;  // for tests: --engine-args, only together with --data-dir (as is --chrome-dir)
 
 static const wchar_t kMsgClass[] = L"FeatherMessages";
 static const UINT WM_POSTED = WM_APP + 1;
@@ -276,7 +276,7 @@ void Quit() {
 
 // ---------------------------------------------------------------- command line and single instance
 
-struct Args { std::vector<std::wstring> urls; bool incognito = false, newWindow = false; std::wstring profile, data, engine; };
+struct Args { std::vector<std::wstring> urls; bool incognito = false, newWindow = false; std::wstring profile, data, engine, chrome; };
 
 static Args ParseArgs(const wchar_t* cmd) {
   Args a;
@@ -289,6 +289,7 @@ static Args ParseArgs(const wchar_t* cmd) {
     else if (Starts(s, L"--profile=")) a.profile = s.substr(10);
     else if (Starts(s, L"--data-dir=")) a.data = s.substr(11);
     else if (Starts(s, L"--engine-args=")) a.engine = s.substr(14);
+    else if (Starts(s, L"--chrome-dir=")) a.chrome = s.substr(13);
     else if (Starts(s, L"--")) continue;
     else {
       std::wstring u = Exists(s) && s.find(L"://") == std::wstring::npos ? FixUrl([&] { wchar_t f[2048]; return GetFullPathNameW(s.c_str(), 2048, f, nullptr) ? std::wstring(f) : s; }()) : FixUrl(s);
@@ -365,7 +366,7 @@ static bool HandOver(const std::wstring& cls) {
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
   Args a = ParseArgs(GetCommandLineW());
   g.dataDir = a.data.empty() ? Join(LocalAppData(), L"Feather") : a.data;
-  if (!a.data.empty()) extraArgs = a.engine;
+  if (!a.data.empty()) { extraArgs = a.engine; g.chromeDir = a.chrome; }
   MakeDirs(g.dataDir);
   std::string key = Utf8(Lower(g.dataDir));
   auto hash = Sha256(key.data(), key.size());

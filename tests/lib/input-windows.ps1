@@ -50,6 +50,11 @@ public static class U {
     if (GetForegroundWindow() != t[0]) { Send(0x12, false); Send(0x12, true); SetForegroundWindow(t[0]); }
     return Text(GetForegroundWindow());
   }
+  [StructLayout(LayoutKind.Sequential)] struct RC { public int l, t, r, b; }
+  [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RC r);
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref RC p);
+  // The inside of the front window on the screen: left, top, right.
+  public static string Rect() { RC r, o = new RC(); var h = GetForegroundWindow(); GetClientRect(h, out r); ClientToScreen(h, ref o); return o.l + " " + o.t + " " + (o.l + r.r); }
   public static void Max(string cls) { foreach (var h in Tops(cls)) ShowWindow(h, 3); }
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
   public static void Shot(string file) {
@@ -69,6 +74,7 @@ while ($null -ne ($l = [Console]::In.ReadLine())) {
       'title' { $r = [U]::Title() }
       'count' { $r = [U]::Count($a) }
       'front' { $r = [U]::Front($a) }
+      'rect'  { $r = [U]::Rect() }
       'max'   { [U]::Max($a) }
       'click' { $p = $a.Split(' '); [U]::Click([int]$p[0], [int]$p[1]) }
       'shot'  { [U]::Shot($a) }

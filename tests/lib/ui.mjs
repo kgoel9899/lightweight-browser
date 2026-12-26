@@ -24,6 +24,7 @@ if (process.platform === 'win32') {
     count: () => String(x('search --onlyvisible --name "Feather( .Incognito.)?$"').split('\n').filter(Boolean).length),
     front: () => 'ok', max: () => 'ok',
     click: a => x(`mousemove ${a} click 1`),
+    rect: () => { const g = Object.fromEntries(x('getactivewindow getwindowgeometry --shell').split('\n').map(l => l.split('='))); return `${g.X} ${g.Y} ${+g.X + +g.WIDTH}`; },
     shot: f => execSync(`import -window root '${f}'`),
   };
   ask = async (cmd, arg = '') => run[cmd](arg);
@@ -37,6 +38,8 @@ export const ui = {
   front: () => ask('front', CLASS),
   maximize: () => ask('max', CLASS),
   click: (x, y) => ask('click', `${x} ${y}`),
+  // The n-th extension button, counted from the right (with the memory figure switched off).
+  async extension(n) { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 126 - 34 * n, top + 62); },
   shot: async name => { await ask('shot', out + name + '.png'); },
   async go(url, wait = 1500) { await ui.key('ctrl+l', 300); await ui.type(url, 100); await ui.key('Return', wait); },
   // A trusted click on an element, as a person would make.

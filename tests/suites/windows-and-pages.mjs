@@ -22,7 +22,7 @@ export default async () => {
   const n = (await ui.pages()).length;
   await ui.key('ctrl+l'); await ui.type('localhost:8123/b.html'); await ui.key('alt+return', 1500); check('Alt+Enter opens the address in a new tab', (await ui.pages()).length === n + 1, await ui.pages());
   await ui.key('ctrl+w');
-  await ui.key('ctrl+f', 900); await ui.type('Page'); await ui.shot('find'); await ui.key('escape');
+  await ui.key('ctrl+f', 900); await ui.type('Page'); await ui.shot('find'); await ui.key('escape'); await ui.key('escape');
   for (const page of ['settings', 'extensions', 'memory', 'import', 'profiles', 'clear']) {
     await ui.go('feather://' + page, 1800);
     const q = await attach(t => t.url.endsWith('/' + page));

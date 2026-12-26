@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-static std::wstring ChromeDir() { return Join(LocalAppData(), L"Google\\Chrome\\User Data"); }
+static std::wstring ChromeDir() { return !g.chromeDir.empty() ? g.chromeDir : Join(LocalAppData(), L"Google\\Chrome\\User Data"); }
 
 static bool PlainName(const std::wstring& s) { return !s.empty() && s.find_first_of(L"\\/:") == std::wstring::npos && s.find(L"..") == std::wstring::npos; }
 
