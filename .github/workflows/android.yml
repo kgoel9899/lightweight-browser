@@ -50,7 +50,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /usr/share/swift # the phone's storage needs the room
           sudo mkdir -p /mnt/avd && sudo chown "$USER" /mnt/avd && df -h / /mnt
           [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail / | tail -1)" ] && export ANDROID_AVD_HOME=/mnt/avd
-          android/tests/emulator.sh "$API" 4096
+          android/tests/emulator.sh "$API" 3584
       - run: adb install -r android/Feather-debug-signed.apk
       - name: Test on the device
         if: ${{ github.event_name == 'push' || inputs.memory == '0' }}
@@ -58,6 +58,9 @@ jobs:
       - name: Memory against Chrome
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.memory != '0' }}
         run: node android/tests/compare-memory.mjs ${{ inputs.memory }}
+      - name: What the emulator says
+        if: ${{ failure() }}
+        run: tail -15 /tmp/emulator.log; sudo dmesg | grep -i 'killed process\|out of memory\|segfault' | tail -5; free -m
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: android-results, path: android/tests/out, if-no-files-found: ignore }

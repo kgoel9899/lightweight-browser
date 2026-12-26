@@ -20,11 +20,12 @@ const browsers = {
     start: `am start -W -n ${CHROME}/com.google.android.apps.chrome.Main`, held: async () => (await targets('chrome_devtools_remote')).length },
 };
 const names = () => new Map(sh('ps -A -o PID,NAME').split('\n').map(l => l.trim().split(/\s+/)).filter(p => p[1]).map(p => [+p[0], p[1]]));
+let others = new Set(); // engine processes that other apps on the device were already using
 function measure(b) {
   let mb = 0, n = 0; const parts = [];
   for (const [pid, name] of names()) {
-    // Feather's pages run in a helper process of Android System WebView. Nothing else on the device uses one here.
-    if (!b.own.test(name) && !(b.app === APP && /webview.*sandboxed_process/.test(name))) continue;
+    // Feather's pages run in a helper process of Android System WebView.
+    if (!b.own.test(name) && !(b.app === APP && /webview.*sandboxed_process/.test(name) && !others.has(pid))) continue;
     const s = sh(`cat /proc/${pid}/smaps_rollup`), kb = k => +(s.match(new RegExp('^' + k + ':\\s+(\\d+)', 'm')) || [0, 0])[1];
     const v = (kb('Pss') + kb('SwapPss')) / 1024;
     if (!v) continue;
@@ -41,6 +42,7 @@ async function run(name, round) {
   sh(`am force-stop ${APP}; am force-stop ${CHROME}; pm clear ${b.app}`);
   if (name === 'Chrome') sh(`pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`);
   await sleep(3000);
+  others = new Set(pids(/webview.*sandboxed_process/));
   sh(b.start);
   await sleep(12000);
   await note('empty tab');
