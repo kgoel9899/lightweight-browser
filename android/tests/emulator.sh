@@ -4,7 +4,7 @@ set -euo pipefail
 api=${1:-36}; ram=${2:-4096}; sdk=${ANDROID_HOME:?}; image="system-images;android-$api;google_apis;x86_64"
 bin=$sdk/cmdline-tools/latest/bin
 if [ ! -d "$sdk/system-images/android-$api/google_apis/x86_64" ] || [ ! -x "$sdk/emulator/emulator" ]; then
-  yes 2>/dev/null | "$bin/sdkmanager" --install "$image" emulator platform-tools > /tmp/sdk.log 2>&1 || { tail -20 /tmp/sdk.log; exit 1; }
+  (yes 2>/dev/null || true) | "$bin/sdkmanager" --install "$image" emulator platform-tools > /tmp/sdk.log 2>&1 || { grep -v '%' /tmp/sdk.log | tail -20; exit 1; }
 fi
 echo no | "$bin/avdmanager" create avd --force -n feather -k "$image" -d pixel_6 > /dev/null
 avd=${ANDROID_AVD_HOME:-$HOME/.android/avd}/feather.avd
