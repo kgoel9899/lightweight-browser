@@ -3,7 +3,7 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function targets(port = 9222) { return (await fetch(`http://127.0.0.1:${port}/json`)).json(); }
 export async function attach(match, port = 9222) {
   let t;
-  for (let i = 0; i < 40 && !t; i++) { t = (await targets(port)).find(x => match(x)); if (!t) await sleep(250); }
+  for (let i = 0; i < 40 && !t; i++) { t = (await targets(port).catch(() => [])).find(x => match(x)); if (!t) await sleep(250); }
   if (!t) throw new Error('no such page');
   const ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });

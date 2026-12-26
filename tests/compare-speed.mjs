@@ -19,9 +19,10 @@ createServer((q, r) => { if (q.url === '/up') shown?.(); r.setHeader('content-ty
 const dir = n => mkdtempSync(join(tmpdir(), n));
 const browsers = [['Feather', feather, d => ['--data-dir=' + d, '--engine-args=' + flags]]];
 if (chrome) browsers.push(['Chrome', chrome, d => ['--user-data-dir=' + d, '--no-first-run', '--no-default-browser-check', ...flags.split(' ')]]);
-const stop = async p => { try { execFileSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { p.kill(); } await sleep(2500); };
+const stop = async p => { try { execFileSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { p.kill(); } await sleep(8000); };
 const result = {};
 for (const [name, exe, args] of browsers) {
+  await sleep(5000);
   const d = dir(name.toLowerCase() + '-'), times = [];
   for (let i = 0; i < 6; i++) {
     const t0 = performance.now(), up = new Promise(r => { shown = r; });

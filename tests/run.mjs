@@ -54,4 +54,7 @@ if (bad) console.log(await readFile(join(local, 'feather.log'), 'utf8').catch(()
 console.log(`${results.length - bad} passed, ${bad} failed`);
 await writeFile(out + `results-${suites.join('+')}.json`, JSON.stringify(results, null, 1));
 app.kill();
+// The next run clears the data folder, so the engine has to be gone by then.
+for (let i = 0; i < 40 && await targets().then(() => true, () => false); i++) await sleep(250);
+if (process.platform === 'win32') await sleep(2000);
 process.exit(bad ? 1 : 0);
