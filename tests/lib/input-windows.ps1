@@ -57,6 +57,12 @@ public static class U {
   public static string Rect() { RC r, o = new RC(); var h = GetForegroundWindow(); GetClientRect(h, out r); ClientToScreen(h, ref o); return o.l + " " + o.t + " " + (o.l + r.r); }
   public static void Max(string cls) { foreach (var h in Tops(cls)) ShowWindow(h, 3); }
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
+  public static void RightClick(int x, int y) { SetCursorPos(x, y); mouse_event(8, 0, 0, 0, IntPtr.Zero); mouse_event(16, 0, 0, 0, IntPtr.Zero); }
+  public static void Drag(int x1, int y1, int x2, int y2) {
+    SetCursorPos(x1, y1); mouse_event(2, 0, 0, 0, IntPtr.Zero);
+    for (int i = 1; i <= 10; i++) { SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10); System.Threading.Thread.Sleep(30); }
+    mouse_event(4, 0, 0, 0, IntPtr.Zero);
+  }
   public static void Shot(string file) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(0, 0, 0, 0, b.Size); m.Save(file, System.Drawing.Imaging.ImageFormat.Png); }
@@ -77,6 +83,8 @@ while ($null -ne ($l = [Console]::In.ReadLine())) {
       'rect'  { $r = [U]::Rect() }
       'max'   { [U]::Max($a) }
       'click' { $p = $a.Split(' '); [U]::Click([int]$p[0], [int]$p[1]) }
+      'rclick' { $p = $a.Split(' '); [U]::RightClick([int]$p[0], [int]$p[1]) }
+      'drag'  { $p = $a.Split(' '); [U]::Drag([int]$p[0], [int]$p[1], [int]$p[2], [int]$p[3]) }
       'shot'  { [U]::Shot($a) }
     }
   } catch { $r = 'error: ' + $_.Exception.Message }

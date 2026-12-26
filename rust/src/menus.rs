@@ -53,11 +53,23 @@ impl Menu {
         let _ = unsafe { AppendMenuW(self.h, MF_POPUP, m.h.0 as usize, &HSTRING::from(label)) };
     }
     fn run(self, w: HWND, at: POINT, right: bool) {
+        // Keys only reach a menu while the focus is in this program, and it's usually in the page, which isn't.
+        let had = unsafe { GetFocus() };
+        app().in_menu.set(true);
+        let _ = unsafe { SetFocus(Some(w)) };
         let c = unsafe {
             let c = TrackPopupMenu(self.h, TPM_RETURNCMD | TPM_RIGHTBUTTON | if right { TPM_RIGHTALIGN } else { TPM_LEFTALIGN }, at.x, at.y, None, w, None);
             let _ = DestroyMenu(self.h);
             c.0 as usize
         };
+        app().in_menu.set(false);
+        if let Some(b) = app().window(w).filter(|_| unsafe { GetFocus() } == w) {
+            if [b.edit(), b.find.edit.get()].contains(&had) && !had.is_invalid() {
+                let _ = unsafe { SetFocus(Some(had)) };
+            } else if let Some(t) = b.active() {
+                t.focus_page();
+            }
+        }
         let f = if c > 0 { self.actions.borrow_mut().get_mut(c - 1).and_then(Option::take) } else { None };
         if let Some(f) = f {
             f();
@@ -145,9 +157,9 @@ impl Window {
         let (w, t) = (self, self.active());
         let has_page = t.as_ref().is_some_and(|t| t.has_page());
         let m = Menu::new();
-        m.add("New tab\tCtrl+T", w.does(|w| drop(tabs::new_tab(w, "", true))));
-        m.add("New window\tCtrl+N", w.does(|w| drop(tabs::new_tab(&app().new_window(&w.profile, false), "", true))));
-        m.add("New incognito window\tCtrl+Shift+N", w.does(|w| incognito(w, "")));
+        m.add("New &tab\tCtrl+T", w.does(|w| drop(tabs::new_tab(w, "", true))));
+        m.add("&New window\tCtrl+N", w.does(|w| drop(tabs::new_tab(&app().new_window(&w.profile, false), "", true))));
+        m.add("New &incognito window\tCtrl+Shift+N", w.does(|w| incognito(w, "")));
         m.line();
         if !w.incognito {
             let h = m.part();
@@ -159,9 +171,9 @@ impl Window {
                 let u = c.url.clone();
                 h.add(&title_or_address(&c.title, &c.url), w.does(move |w| drop(tabs::new_tab(w, &u, true))));
             }
-            m.sub("History", h);
+            m.sub("&History", h);
         }
-        m.add("Downloads\tCtrl+J", w.does(|w| tabs::show_downloads(w)));
+        m.add("&Downloads\tCtrl+J", w.does(|w| tabs::show_downloads(w)));
 
         let b = m.part();
         b.add_if(t.as_ref().is_some_and(|t| !t.url.borrow().is_empty()), "Bookmark this tab\tCtrl+D", w.does(keys::bookmark_page));
@@ -170,14 +182,14 @@ impl Window {
         b.item("Show bookmarks bar\tCtrl+Shift+B", true, app().set.borrow().bookmarks_bar, keys::toggle_bookmarks_bar);
         b.line();
         fill_folder(&b, &w.profile.bookmarks.borrow().bar, w, &mut 200);
-        m.sub("Bookmarks", b);
+        m.sub("&Bookmarks", b);
 
         let e = m.part();
         e.add("Manage extensions", w.page("extensions"));
         e.add("Chrome Web Store", w.does(|w| drop(tabs::new_tab(w, STORE, true))));
         e.add("Import from Chrome…", w.page("import"));
-        m.sub("Extensions", e);
-        m.add("Clear browsing data…\tCtrl+Shift+Del", w.page("clear"));
+        m.sub("&Extensions", e);
+        m.add("&Clear browsing data…\tCtrl+Shift+Del", w.page("clear"));
         m.line();
 
         let mut f = 1.0;
@@ -189,9 +201,9 @@ impl Window {
         z.add("Zoom out\tCtrl+-", w.key(VK_SUBTRACT, CTRL));
         z.add("Actual size\tCtrl+0", w.key(VK_0, CTRL));
         z.add("Full screen\tF11", w.does(|w| w.set_full(!w.full.get())));
-        m.sub(&format!("Zoom ({:.0}%)", f * 100.0), z);
-        m.add_if(has_page, "Print…\tCtrl+P", w.key(VK_P, CTRL));
-        m.add_if(has_page, "Find in page\tCtrl+F", w.key(VK_F, CTRL));
+        m.sub(&format!("&Zoom ({:.0}%)", f * 100.0), z);
+        m.add_if(has_page, "&Print…\tCtrl+P", w.key(VK_P, CTRL));
+        m.add_if(has_page, "&Find in page\tCtrl+F", w.key(VK_F, CTRL));
         let k = m.part();
         k.add_if(has_page, "Save page as…\tCtrl+S", w.key(VK_S, CTRL));
         k.add_if(has_page, "View page source\tCtrl+U", w.key(VK_U, CTRL));
@@ -202,12 +214,12 @@ impl Window {
             let n = memory::free_background();
             w.toast(if n > 0 { "Background tabs are giving their memory back. They open again when you pick them." } else { "No background tabs are using memory." });
         }));
-        m.sub("More tools", k);
+        m.sub("More too&ls", k);
         m.line();
-        m.add("Settings", w.page("settings"));
-        m.add("Help and shortcuts\tF1", w.page("help"));
+        m.add("&Settings", w.page("settings"));
+        m.add("Hel&p and shortcuts\tF1", w.page("help"));
         m.line();
-        m.add("Exit", || app().quit());
+        m.add("E&xit", || app().quit());
         m.run(w.hwnd(), at, true);
     }
 
@@ -225,19 +237,19 @@ impl Window {
             move || app().tab(id).iter().for_each(|t| f(&w, t))
         };
         let m = Menu::new();
-        m.add("New tab to the right", with(|w, t| drop(tabs::open_tab(w, "", true, w.index(t).map(|i| i + 1), None, None))));
+        m.add("&New tab to the right", with(|w, t| drop(tabs::open_tab(w, "", true, w.index(t).map(|i| i + 1), None, None))));
         if n > 1 {
-            m.add("Move to new window", with(|w, t| tabs::move_to_window(t, &app().new_window(&w.profile, w.incognito), Some(0))));
+            m.add("&Move to new window", with(|w, t| tabs::move_to_window(t, &app().new_window(&w.profile, w.incognito), Some(0))));
         }
         m.line();
-        m.add_if(t.state.get() != TabState::Empty, "Reload\tCtrl+R", with(|_, t| tabs::reload(t, false)));
-        m.add("Duplicate", with(|w, t| {
+        m.add_if(t.state.get() != TabState::Empty, "&Reload\tCtrl+R", with(|_, t| tabs::reload(t, false)));
+        m.add("&Duplicate", with(|w, t| {
             let n = tabs::open_tab(w, &t.url(), true, w.index(t).map(|i| i + 1), None, None);
             n.back.replace(t.back.borrow().clone());
         }));
-        m.add(if t.pinned.get() { "Unpin" } else { "Pin" }, with(|w, t| tabs::set_pinned(w, t, !t.pinned.get())));
+        m.add(if t.pinned.get() { "Un&pin" } else { "&Pin" }, with(|w, t| tabs::set_pinned(w, t, !t.pinned.get())));
         m.add(if t.muted.get() { "Unmute site" } else { "Mute site" }, with(|_, t| tabs::set_muted(t, !t.muted.get())));
-        m.add_if(!t.fronts() && t.has_page(), "Free this tab's memory", with(|_, t| memory::free(t, true)));
+        m.add_if(!t.fronts() && t.has_page(), "&Free this tab's memory", with(|_, t| memory::free(t, true)));
         let host = url_host(&t.url.borrow());
         if !host.is_empty() && t.url.borrow().starts_with("http") {
             let never = app().set.borrow().never_sleep.contains(&host);
@@ -248,8 +260,8 @@ impl Window {
             });
         }
         m.line();
-        m.add("Close\tCtrl+W", with(|_, t| tabs::close(t, true)));
-        m.add_if(n > 1, "Close other tabs", with(|w, t| {
+        m.add("&Close\tCtrl+W", with(|_, t| tabs::close(t, true)));
+        m.add_if(n > 1, "Close &other tabs", with(|w, t| {
             tabs::activate(w, t);
             let l = w.tabs.borrow().clone();
             l.iter().filter(|x| x.id != t.id && !x.pinned.get()).for_each(|x| tabs::close(x, true));

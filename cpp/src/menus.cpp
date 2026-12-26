@@ -22,8 +22,18 @@ struct Menu {
   void Line() { AppendMenuW(h, MF_SEPARATOR, 0, nullptr); }
   void Sub(const std::wstring& label, Menu& m) { AppendMenuW(h, MF_POPUP, (UINT_PTR)m.h, label.c_str()); }
   void Run(HWND w, POINT at, bool right = false) {
+    // Keys only reach a menu while the focus is in this program, and it's usually in the page, which isn't.
+    const HWND had = GetFocus();
+    g.inMenu = true;
+    SetFocus(w);
     int c = TrackPopupMenu(h, TPM_RETURNCMD | TPM_RIGHTBUTTON | (right ? TPM_RIGHTALIGN : 0), at.x, at.y, 0, w, nullptr);
+    g.inMenu = false;
     DestroyMenu(h);
+    if (GetFocus() == w) {
+      Window* b = FindWindowOf(w);
+      if (b && had && (had == b->edit || had == b->findEdit)) SetFocus(had);
+      else SendMessageW(w, WM_SETFOCUS, 0, 0);  // which hands it on to the page
+    }
     if (c > 0 && c <= (int)fn->size()) (*fn)[c - 1]();
   }
 };
@@ -52,9 +62,9 @@ void FillFolder(Menu& m, const Bookmark& f, HWND hw, int& left) {
 void Window::MainMenu(POINT at) {
   Menu m;
   Window* w = this;
-  m.Add(L"New tab\tCtrl+T", [w] { NewTab(w, L"", true); });
-  m.Add(L"New window\tCtrl+N", [w] { NewTab(NewWindow(w->profile, false), L"", true); });
-  m.Add(L"New incognito window\tCtrl+Shift+N", [w] { NewTab(NewWindow(w->profile, true), L"", true); });
+  m.Add(L"New &tab\tCtrl+T", [w] { NewTab(w, L"", true); });
+  m.Add(L"&New window\tCtrl+N", [w] { NewTab(NewWindow(w->profile, false), L"", true); });
+  m.Add(L"New &incognito window\tCtrl+Shift+N", [w] { NewTab(NewWindow(w->profile, true), L"", true); });
   m.Line();
   Menu h(m);
   h.Add(L"History\tCtrl+H", [w] { OpenOwn(w, L"history"); });
@@ -65,8 +75,8 @@ void Window::MainMenu(POINT at) {
     std::wstring u = g.closed[i].url, t = g.closed[i].title;
     h.Add(Menu::Safe(t.empty() ? PrettyUrl(u) : t), [w, u] { NewTab(w, u, true); });
   }
-  if (!incognito) m.Sub(L"History", h);
-  m.Add(L"Downloads\tCtrl+J", [w] { ShowDownloads(w); });
+  if (!incognito) m.Sub(L"&History", h);
+  m.Add(L"&Downloads\tCtrl+J", [w] { ShowDownloads(w); });
   Menu b(m);
   b.Add(L"Bookmark this tab\tCtrl+D", [w] { HandleKey(w, 'D', true, false, false, false); }, active && !active->url.empty());
   b.Add(L"Bookmark all tabs\tCtrl+Shift+D", [w] { HandleKey(w, 'D', true, true, false, false); });
@@ -75,13 +85,13 @@ void Window::MainMenu(POINT at) {
   b.Line();
   int left = 200;
   FillFolder(b, profile->bookmarks.bar, hwnd, left);
-  m.Sub(L"Bookmarks", b);
+  m.Sub(L"&Bookmarks", b);
   Menu e(m);
   e.Add(L"Manage extensions", [w] { OpenOwn(w, L"extensions"); });
   e.Add(L"Chrome Web Store", [w] { NewTab(w, L"https://chromewebstore.google.com/", true); });
   e.Add(L"Import from Chrome\x2026", [w] { OpenOwn(w, L"import"); });
-  m.Sub(L"Extensions", e);
-  m.Add(L"Clear browsing data\x2026\tCtrl+Shift+Del", [w] { OpenOwn(w, L"clear"); });
+  m.Sub(L"&Extensions", e);
+  m.Add(L"&Clear browsing data\x2026\tCtrl+Shift+Del", [w] { OpenOwn(w, L"clear"); });
   m.Line();
   Menu z(m);
   double f = 1;
@@ -90,10 +100,10 @@ void Window::MainMenu(POINT at) {
   z.Add(L"Zoom out\tCtrl+-", [w] { HandleKey(w, VK_SUBTRACT, true, false, false, false); });
   z.Add(L"Actual size\tCtrl+0", [w] { HandleKey(w, '0', true, false, false, false); });
   z.Add(L"Full screen\tF11", [w] { w->SetFull(!w->full); });
-  m.Sub(Fmt(L"Zoom (%d%%)", (int)(f * 100 + .5)), z);
+  m.Sub(Fmt(L"&Zoom (%d%%)", (int)(f * 100 + .5)), z);
   const bool page = active && active->web;
-  m.Add(L"Print\x2026\tCtrl+P", [w] { HandleKey(w, 'P', true, false, false, false); }, page);
-  m.Add(L"Find in page\tCtrl+F", [w] { HandleKey(w, 'F', true, false, false, false); }, page);
+  m.Add(L"&Print\x2026\tCtrl+P", [w] { HandleKey(w, 'P', true, false, false, false); }, page);
+  m.Add(L"&Find in page\tCtrl+F", [w] { HandleKey(w, 'F', true, false, false, false); }, page);
   Menu t(m);
   t.Add(L"Save page as\x2026\tCtrl+S", [w] { HandleKey(w, 'S', true, false, false, false); }, page);
   t.Add(L"View page source\tCtrl+U", [w] { HandleKey(w, 'U', true, false, false, false); }, page);
@@ -105,12 +115,12 @@ void Window::MainMenu(POINT at) {
     for (auto& x : g.windows) for (auto& t : x->tabs) if (t->web && t.get() != x->active) { FreeTab(t.get()); ++n; }
     Toast(w, n ? L"Background tabs are giving their memory back. They open again when you pick them." : L"No background tabs are using memory.");
   });
-  m.Sub(L"More tools", t);
+  m.Sub(L"More too&ls", t);
   m.Line();
-  m.Add(L"Settings", [w] { OpenOwn(w, L"settings"); });
-  m.Add(L"Help and shortcuts\tF1", [w] { OpenOwn(w, L"help"); });
+  m.Add(L"&Settings", [w] { OpenOwn(w, L"settings"); });
+  m.Add(L"Hel&p and shortcuts\tF1", [w] { OpenOwn(w, L"help"); });
   m.Line();
-  m.Add(L"Exit", [] { Quit(); });
+  m.Add(L"E&xit", [] { Quit(); });
   m.Run(hwnd, at, true);
 }
 
@@ -121,12 +131,12 @@ void Window::TabMenu(int i, POINT at) {
   Window* w = this;
   auto with = [id](std::function<void(Tab*)> f) { return [id, f] { if (Tab* t = TabById(id)) f(t); }; };
   Menu m;
-  m.Add(L"New tab to the right", with([w](Tab* t) { NewTab(w, L"", true, w->Index(t) + 1); }));
-  if (tabs.size() > 1) m.Add(L"Move to new window", with([w](Tab* t) { MoveToWindow(t, NewWindow(w->profile, w->incognito), 0); }));
+  m.Add(L"&New tab to the right", with([w](Tab* t) { NewTab(w, L"", true, w->Index(t) + 1); }));
+  if (tabs.size() > 1) m.Add(L"&Move to new window", with([w](Tab* t) { MoveToWindow(t, NewWindow(w->profile, w->incognito), 0); }));
   m.Line();
-  m.Add(L"Reload\tCtrl+R", with([](Tab* t) { Reload(t, false); }), t->state != TabState::Empty);
-  m.Add(L"Duplicate", with([w](Tab* t) { Tab* n = NewTab(w, t->url, true, w->Index(t) + 1); n->back = t->back; }));
-  m.Add(t->pinned ? L"Unpin" : L"Pin", with([w](Tab* t) {
+  m.Add(L"&Reload\tCtrl+R", with([](Tab* t) { Reload(t, false); }), t->state != TabState::Empty);
+  m.Add(L"&Duplicate", with([w](Tab* t) { Tab* n = NewTab(w, t->url, true, w->Index(t) + 1); n->back = t->back; }));
+  m.Add(t->pinned ? L"Un&pin" : L"&Pin", with([w](Tab* t) {
     int i = w->Index(t), pins = 0;
     for (auto& x : w->tabs) pins += x->pinned;
     auto o = std::move(w->tabs[i]);
@@ -138,7 +148,7 @@ void Window::TabMenu(int i, POINT at) {
     g.sessionDirty = true;
   }));
   m.Add(t->muted ? L"Unmute site" : L"Mute site", with([w](Tab* t) { w->Click({{}, HTabSound, w->Index(t)}, false, false, false); }));
-  m.Add(L"Free this tab's memory", with([](Tab* t) { FreeTab(t, true); }), t != active && t->web);
+  m.Add(L"&Free this tab's memory", with([](Tab* t) { FreeTab(t, true); }), t != active && t->web);
   std::wstring host = UrlHost(t->url);
   bool never = std::find(g.set.neverSleep.begin(), g.set.neverSleep.end(), host) != g.set.neverSleep.end();
   if (!host.empty() && Starts(t->url, L"http"))
@@ -148,8 +158,8 @@ void Window::TabMenu(int i, POINT at) {
       g.set.Save();
     }, true, never);
   m.Line();
-  m.Add(L"Close\tCtrl+W", with([](Tab* t) { CloseTab(t); }));
-  m.Add(L"Close other tabs", with([w](Tab* t) {
+  m.Add(L"&Close\tCtrl+W", with([](Tab* t) { CloseTab(t); }));
+  m.Add(L"Close &other tabs", with([w](Tab* t) {
     Activate(w, t);
     std::vector<Tab*> v;
     for (auto& x : w->tabs) if (x.get() != t && !x->pinned) v.push_back(x.get());

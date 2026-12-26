@@ -755,7 +755,7 @@ impl Window {
                 None
             }
             WM_SETFOCUS => {
-                if let Some(t) = self.active() {
+                if let Some(t) = self.active().filter(|_| !app().in_menu.get()) {
                     t.focus_page();
                 }
                 Some(0)

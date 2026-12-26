@@ -906,7 +906,7 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (LOWORD(wp) != WA_INACTIVE) { if (!w->popup) g.front = w; } else w->HideList();
       break;
     case WM_SETFOCUS:
-      if (w->active && w->active->ctrl) w->active->ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+      if (!g.inMenu && w->active && w->active->ctrl) w->active->ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
       return 0;
     case WM_CTLCOLOREDIT: {
       COLORREF bg = (HWND)lp == w->findEdit ? w->th.pill : w->inEdit ? (w->th.dark ? w->th.pill : RGB(255, 255, 255)) : (w->hot == HOmni ? w->th.pillHover : w->th.pill);

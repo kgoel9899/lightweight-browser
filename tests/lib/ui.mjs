@@ -24,6 +24,8 @@ if (process.platform === 'win32') {
     count: () => String(x('search --onlyvisible --name "Feather( .Incognito.)?$"').split('\n').filter(Boolean).length),
     front: () => 'ok', max: () => 'ok',
     click: a => x(`mousemove ${a} click 1`),
+    rclick: a => x(`mousemove ${a} click 3`),
+    drag: a => { const [x1, y1, x2, y2] = a.split(' ').map(Number); x(`mousemove ${x1} ${y1} mousedown 1`); for (let i = 1; i <= 10; i++) x(`mousemove ${x1 + (x2 - x1) * i / 10 | 0} ${y1 + (y2 - y1) * i / 10 | 0} sleep 0.03`); x('mouseup 1'); },
     rect: () => { const g = Object.fromEntries(x('getactivewindow getwindowgeometry --shell').split('\n').map(l => l.split('='))); return `${g.X} ${g.Y} ${+g.X + +g.WIDTH}`; },
     shot: f => execSync(`import -window root '${f}'`),
   };
@@ -38,6 +40,10 @@ export const ui = {
   front: () => ask('front', CLASS),
   maximize: () => ask('max', CLASS),
   click: (x, y) => ask('click', `${x} ${y}`),
+  rightClick: async (x, y) => { await ask('rclick', `${x} ${y}`); await sleep(500); },
+  drag: async (...a) => { await ask('drag', a.join(' ')); await sleep(500); },
+  // The middle of the n-th tab, for tabs that have their full width.
+  async tab(n) { const [left, top] = (await ask('rect')).split(' ').map(Number); return [left + 8 + 236 * n - 118, top + 22]; },
   // The n-th extension button, counted from the right (with the memory figure switched off).
   async extension(n) { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 126 - 34 * n, top + 62); },
   shot: async name => { await ask('shot', out + name + '.png'); },

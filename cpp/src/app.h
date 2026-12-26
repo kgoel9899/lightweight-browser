@@ -189,7 +189,7 @@ struct App {
   std::vector<std::unique_ptr<Window>> windows;
   std::vector<ClosedTab> closed;
   ComPtr<ICoreWebView2Environment> env;
-  bool engineStarting = false, quitting = false, sessionDirty = false;
+  bool engineStarting = false, quitting = false, sessionDirty = false, inMenu = false;
   std::vector<std::function<void()>> whenEngine;
   std::wstring engineVersion;
   size_t memoryMb = 0;

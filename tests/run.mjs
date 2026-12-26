@@ -1,4 +1,5 @@
 // node tests/run.mjs <suite> [<suite> ...]      FEATHER = the command that starts the build (default cpp/build/Feather.exe)
+//                                              FEATHER_CLASS = the class of its windows (default FeatherWindow)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile, rm, writeFile } from 'node:fs/promises';
@@ -27,10 +28,14 @@ const chrome = await makeChrome(join(local, 'chrome'));
 const engine = '--remote-debugging-port=9222 --remote-allow-origins=* ' + (process.env.FEATHER_ENGINE_ARGS || '');
 setTimeout(async () => { console.log('took too long'); await Promise.race([ui.shot('error-timeout'), sleep(3000)]); process.exit(3); }, 240000).unref();
 const t0 = Date.now();
-const app = spawn(exe, ['--engine-args=' + engine, '--data-dir=' + data, '--chrome-dir=' + data + (process.platform === 'win32' || process.env.FEATHER_DATA ? '\\' : '/') + 'chrome', 'http://localhost:8123/a.html'], { stdio: 'ignore' });
-let gone = null;
-app.on('exit', c => { gone = c; });
-app.on('error', e => { console.log(e.message); process.exit(2); });
+let gone, app;
+function start(...urls) {
+  gone = null;
+  app = spawn(exe, ['--engine-args=' + engine, '--data-dir=' + data, '--chrome-dir=' + data + (process.platform === 'win32' || process.env.FEATHER_DATA ? '\\' : '/') + 'chrome', ...urls], { stdio: 'ignore' });
+  app.on('exit', c => { gone = c; });
+  app.on('error', e => { console.log(e.message); process.exit(2); });
+}
+start('http://localhost:8123/a.html');
 let up = false;
 for (let i = 0; i < 120 && !up && gone === null; i++) { up = await targets().then(l => l.some(t => t.url.includes('8123')), () => false); if (!up) await sleep(250); }
 console.log('looking for the first page');
@@ -40,7 +45,7 @@ await sleep(1200);
 await ui.front();
 for (const s of up ? suites : []) {
   console.log(s);
-  try { await (await import(`./suites/${s}.mjs`)).default({ chrome }); }
+  try { await (await import(`./suites/${s}.mjs`)).default({ chrome, start, ended: () => gone !== null }); }
   catch (e) { check(s + ' ran to the end', false, e.message); await ui.shot('error-' + s); }
 }
 check('still running at the end', gone === null, 'exit code ' + gone);

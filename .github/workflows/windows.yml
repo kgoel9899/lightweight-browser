@@ -48,6 +48,9 @@ jobs:
       - name: Windows and own pages
         if: always()
         run: node tests/run.mjs windows-and-pages
+      - name: Menus, address bar and saved tabs
+        if: always()
+        run: node tests/run.mjs menus-and-session
       - name: Import from Chrome and extensions
         if: always()
         run: node tests/run.mjs import-and-extensions

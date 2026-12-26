@@ -67,6 +67,7 @@ pub struct App {
     when_engine: RefCell<Vec<Job>>,
     pub quitting: Cell<bool>,
     pub session_dirty: Cell<bool>,
+    pub in_menu: Cell<bool>,
     pub memory_mb: Cell<usize>,
     next_id: Cell<i32>,
     pub front: Cell<HWND>, // the last ordinary window that was in front
@@ -157,6 +158,7 @@ impl App {
             when_engine: RefCell::default(),
             quitting: Cell::default(),
             session_dirty: Cell::default(),
+            in_menu: Cell::default(),
             memory_mb: Cell::default(),
             next_id: Cell::default(),
             front: Cell::default(),
