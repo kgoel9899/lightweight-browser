@@ -64,8 +64,9 @@ public static class U {
     mouse_event(4, 0, 0, 0, IntPtr.Zero);
   }
   public static void Shot(string file) {
-    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
-    using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(0, 0, 0, 0, b.Size); m.Save(file, System.Drawing.Imaging.ImageFormat.Png); }
+    // FEATHER_SHOT=app leaves out the taskbar.
+    var s = System.Windows.Forms.Screen.PrimaryScreen; var b = Environment.GetEnvironmentVariable("FEATHER_SHOT") == "app" ? s.WorkingArea : s.Bounds;
+    using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size); m.Save(file, System.Drawing.Imaging.ImageFormat.Png); }
   }
 }
 '@

@@ -68,4 +68,5 @@ The delays and the budget can be changed in Settings.
 
 `%LOCALAPPDATA%\Feather` (Rust: `%LOCALAPPDATA%\Feather Rust`): `settings.json`, `profiles.json`, `session.json`,
 `feather.log` (errors only, no addresses), one folder per profile under `Profiles`, and the engine's own data under
-`Engine`. Passwords and cookies are in the engine's data, encrypted by Windows for the signed-in user.
+`Engine`. The Store package keeps the same files in its own folder, `%LOCALAPPDATA%\Packages\<name>\LocalState`.
+Passwords and cookies are in the engine's data, encrypted by Windows for the signed-in user.

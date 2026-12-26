@@ -90,6 +90,11 @@ jobs:
         with: { name: 'feather-store', path: 'store/out/*.msix' }
       - name: Install the package, test it, remove it
         run: ./tests/store.ps1 (Get-Item store/out/*.msix)
+      - name: Pictures for the Store page
+        if: ${{ !cancelled() }}
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $env:FEATHER = "$PWD\cpp\build\Feather.exe"; $env:FEATHER_SHOT = "app"; node tests/run.mjs store-pictures
       - name: Microsoft's own check for Store apps
         if: ${{ !cancelled() }}
         run: ./tests/store-check.ps1 (Get-Item store/out/*.msix)

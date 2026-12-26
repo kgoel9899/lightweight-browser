@@ -14,6 +14,8 @@ page. Screenshots and figures from the newest run are on the
 | `web-store` | adding uBlock Origin Lite from the real Chrome Web Store with the button in the address bar |
 | `memory-saver` | a background tab sleeps, is freed, and comes back at the same place |
 | `installer.ps1` | installs without administrator rights, shows in Start and Apps, opens, closes, uninstalls completely |
+| `store.ps1` | the Microsoft Store package: installs, opens from Start, passes the suites above, uninstalls completely |
+| `store-check.ps1` | Microsoft's App Certification Kit on that package |
 | `compare-memory.mjs` | the same pages in Feather and in Chrome: see [PERFORMANCE](PERFORMANCE.md) |
 | `compare-speed.mjs` | start-up time and a small page benchmark in both |
 | `cargo test` | addresses, history, bookmarks, settings, extension packages |

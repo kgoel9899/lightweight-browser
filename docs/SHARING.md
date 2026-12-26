@@ -6,11 +6,12 @@ warning says that Microsoft doesn't know who made it. Checked against Microsoft'
 ## Without a warning: the Microsoft Store
 
 1. Register as an individual developer. Microsoft lists no fee for individuals; it checks your identity.
-2. Pack Feather as an MSIX package. The program doesn't have to change.
+2. Take the MSIX package that every push makes.
 3. Submit it. Microsoft reviews the app and **signs the package itself, for free**.
 4. Send friends the Store link. It installs with no SmartScreen warning and updates by itself.
 
-An app can be left out of Store search and shared by link only.
+An app can be left out of Store search and shared by link only. The package is ready: [STORE](STORE.md) has the steps
+and every text to paste.
 
 ## Today: send the installer
 

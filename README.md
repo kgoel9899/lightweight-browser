@@ -69,7 +69,8 @@ make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.
 ## More
 
 [How it's built](docs/ARCHITECTURE.md) · [Performance](docs/PERFORMANCE.md) · [Testing](docs/TESTING.md) ·
-[Shortcuts](docs/SHORTCUTS.md) · [Sharing](docs/SHARING.md) · [Contributing](CONTRIBUTING.md) ·
+[Shortcuts](docs/SHORTCUTS.md) · [Sharing](docs/SHARING.md) · [Microsoft Store](docs/STORE.md) ·
+[Privacy](docs/PRIVACY.md) · [Contributing](CONTRIBUTING.md) ·
 [Security](SECURITY.md)
 
 No licence has been chosen yet, so the code is all rights reserved for now. Parts by others are listed in
