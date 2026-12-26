@@ -600,9 +600,11 @@ fn engine_exited() {
 }
 
 fn after_navigation(t: &Rc<Tab>, w: &Rc<Window>, ok: bool) {
-    t.loading.set(false);
     if let Some(web) = t.web() {
         let s = pages::from_engine(&get_str(|p| unsafe { web.Source(p) }));
+        if s == "about:blank" && t.own_navigation.get() && *t.url.borrow() != s {
+            return; // only the empty page a new view starts on
+        }
         if !s.is_empty() && s != "about:blank" {
             t.url.replace(s);
         }
@@ -610,6 +612,7 @@ fn after_navigation(t: &Rc<Tab>, w: &Rc<Window>, ok: bool) {
             let _ = unsafe { web.ExecuteScript(&HSTRING::from(format!("scrollTo(0,{})", t.scroll.get())), None) };
         }
     }
+    t.loading.set(false);
     let url = t.url();
     if ok && !w.incognito && ["http", "https", "file"].contains(&url_scheme(&url).as_str()) {
         w.profile.history.borrow_mut().add(&url, &t.title.borrow(), now(), if t.stack_navigation.get() { 0 } else { 1 }, t.typed_next.get());

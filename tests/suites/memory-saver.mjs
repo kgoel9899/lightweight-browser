@@ -1,5 +1,5 @@
 // Needs settings that put tabs to sleep after 5 seconds; run.mjs writes them.
-import { ui, check, attach, sleep, targets } from '../lib/ui.mjs';
+import { ui, check, soon, attach, sleep, targets } from '../lib/ui.mjs';
 export default async () => {
   const S = 'http://localhost:8123/';
   let p = await attach(t => t.url === S + 'a.html');
@@ -13,6 +13,6 @@ export default async () => {
   await p.eval('[...document.querySelectorAll("button")].find(b=>/free/i.test(b.textContent)).click()'); await sleep(2500);
   check('its memory can be freed', !(await targets()).some(t => t.url === S + 'a.html'), await ui.pages()); await ui.shot('tab-freed');
   await ui.key('ctrl+1', 2500);
-  check('it comes back when opened', (await ui.title()).startsWith('Page A'), await ui.title());
-  p = await attach(t => t.url === S + 'a.html'); check('at the same place on the page', Math.abs(await p.eval('scrollY') - 700) < 5, await p.eval('scrollY'));
+  await soon('it comes back when opened', async () => (await ui.title()).startsWith('Page A'), ui.title);
+  p = await attach(t => t.url === S + 'a.html'); await soon('at the same place on the page', async () => Math.abs(await p.eval('scrollY') - 700) < 5, () => p.eval('scrollY'), 8000);
 };

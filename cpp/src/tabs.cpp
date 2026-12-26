@@ -446,12 +446,13 @@ static void Wire(Tab* t) {
 }
 
 static void AfterNavigation(Tab* t, bool ok) {
-  t->loading = false;
   LPWSTR u = nullptr;
   if (t->web && SUCCEEDED(t->web->get_Source(&u))) {
     std::wstring s = FromEngine(Take(u));
+    if (s == L"about:blank" && t->ownNavigation && t->url != s) return;  // only the empty page a new view starts on
     if (!s.empty() && s != L"about:blank") t->url = s;
   }
+  t->loading = false;
   std::wstring sch = UrlScheme(t->url);
   if (ok && !t->win->incognito && (sch == L"http" || sch == L"https" || sch == L"file"))
     t->win->profile->history.Add(t->url, t->title, Now(), t->stackNavigation ? 0 : 1, t->typedNext);

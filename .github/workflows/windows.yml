@@ -66,6 +66,9 @@ jobs:
       - name: Unit tests
         if: always() && matrix.version == 'rust'
         run: cargo test --manifest-path rust/Cargo.toml
+      - name: What Windows says about any crash
+        if: failure()
+        run: Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'test-images-${{ matrix.version }}', path: tests/out, if-no-files-found: ignore }

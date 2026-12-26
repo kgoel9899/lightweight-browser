@@ -6,7 +6,7 @@ use webview2_com::{CoreWebView2EnvironmentOptions, CreateCoreWebView2Environment
 use windows::Win32::Foundation::{E_FAIL, ERROR_FILE_NOT_FOUND};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Registry::*;
-use windows::core::{HRESULT, IUnknown, Interface, PCWSTR, Result, s, w};
+use windows::core::{HRESULT, Interface, PCWSTR, Result, s, w};
 
 use crate::util::{narrow, wide};
 
@@ -80,6 +80,6 @@ pub fn start(data: &Path, args: &str, done: impl FnOnce(Result<ICoreWebView2Envi
         let m = LoadLibraryW(PCWSTR(dll.as_ptr()))?;
         let f = GetProcAddress(m, s!("CreateWebViewEnvironmentWithOptionsInternal")).ok_or(E_FAIL)?;
         let f: Create = std::mem::transmute(f);
-        f(true, kind, PCWSTR(data.as_ptr()), options.cast::<IUnknown>()?.as_raw(), handler.as_raw()).ok()
+        f(true, kind, PCWSTR(data.as_ptr()), options.as_raw(), handler.as_raw()).ok()
     }
 }
