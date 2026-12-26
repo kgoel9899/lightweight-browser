@@ -700,6 +700,7 @@ void Window::Click(const Hot& h, bool middle, bool ctrl, bool shift) {
       HWND hw = hwnd;
       Profile* p = profile;
       InstallFromStore(p, id, [hw](std::wstring err, std::wstring name) {
+        if (!err.empty()) Log(L"adding an extension from the store: %s", err.c_str());
         Window* w = FindWindowOf(hw);
         if (!w) return;
         Toast(w, err.empty() ? name + L" was added. Find it under the puzzle button." : err);
