@@ -1,4 +1,5 @@
-Feather uses the following third-party software.
+Feather uses the following third-party software. The C++ version uses the parts marked for it; the Rust version
+uses the crates at the end and the MinGW-w64 runtime parts.
 
 ===============================================================================
 Microsoft Edge WebView2 SDK headers

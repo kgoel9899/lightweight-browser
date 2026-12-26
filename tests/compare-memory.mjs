@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ui } from './lib/ui.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = fileURLToPath(new URL('./out/', import.meta.url));
@@ -30,6 +31,7 @@ async function run(name, exe, args, times) {
     await sleep(Math.max(0, t0 + s * 1000 - Date.now()));
     r.at[label] = measure(p.pid);
     console.log(name.padEnd(26), label.padEnd(26), r.at[label].ws + ' MB in use', r.at[label].bytes + ' MB private', r.at[label].processes + ' processes');
+    if (label === full[0][0]) { await ui.key('ctrl+1', 4000); await ui.shot('real-sites-' + name.toLowerCase()); } // the same page in front in both
   }
   try { execFileSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
   await sleep(3000);
@@ -51,3 +53,4 @@ writeFileSync(out + 'memory.json', JSON.stringify(info, null, 1));
 let md = '| | Feather | Chrome |\n|---|---|---|\n';
 for (const label of [...quick, ...full].map(q => q[0])) { const g = n => { const r = rows.find(r => r.name === n && r.at[label]); return r ? r.at[label].ws + ' MB' : '-'; }; md += `| ${label} | ${g('Feather')} | ${g('Chrome')} |\n`; }
 writeFileSync(out + 'memory.md', md); console.log(md);
+process.exit(0);

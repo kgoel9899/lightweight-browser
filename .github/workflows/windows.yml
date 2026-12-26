@@ -34,7 +34,7 @@ jobs:
           - { version: cpp, id: Feather, class: FeatherWindow }
           - { version: rust, id: FeatherRust, class: FeatherRustWindow }
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       FEATHER: ${{ github.workspace }}\${{ matrix.version }}\build\${{ matrix.id }}.exe
       FEATHER_CLASS: ${{ matrix.class }}
@@ -43,39 +43,42 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: 'feather-${{ matrix.version }}', path: '${{ matrix.version }}/build' }
       - name: Shortcuts and tabs
-        if: always()
+        if: ${{ !cancelled() }}
         run: node tests/run.mjs shortcuts
       - name: Windows and own pages
-        if: always()
+        if: ${{ !cancelled() }}
         run: node tests/run.mjs windows-and-pages
       - name: Menus, address bar and saved tabs
-        if: always()
+        if: ${{ !cancelled() }}
         run: node tests/run.mjs menus-and-session
       - name: Import from Chrome and extensions
-        if: always()
+        if: ${{ !cancelled() }}
         run: node tests/run.mjs import-and-extensions
       - name: Memory saver
-        if: always()
+        if: ${{ !cancelled() }}
         run: node tests/run.mjs memory-saver
       - name: Install, run the installed copy, uninstall
-        if: always()
+        if: ${{ !cancelled() }}
         run: ./tests/installer.ps1 ${{ matrix.version }}/build/${{ matrix.id }}-Setup-1.0.0.exe ${{ matrix.id }}
       - name: Memory against Chrome
-        if: always()
+        if: ${{ !cancelled() }}
         run: node tests/compare-memory.mjs $env:FEATHER
+      - name: Speed against Chrome
+        if: ${{ !cancelled() }}
+        run: node tests/compare-speed.mjs $env:FEATHER
       - name: Unit tests
-        if: always() && matrix.version == 'rust'
+        if: ${{ !cancelled() && matrix.version == 'rust' }}
         run: cargo test --manifest-path rust/Cargo.toml
       - name: What Windows says about any crash
         if: failure()
         run: Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with: { name: 'test-images-${{ matrix.version }}', path: tests/out, if-no-files-found: ignore }
   # Keeps the newest screenshots and figures on their own branch, so they can be opened on GitHub.
   images:
     needs: test
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
