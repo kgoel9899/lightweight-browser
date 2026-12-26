@@ -111,7 +111,7 @@ public class BrowserActivity extends Activity {
         build();
         if (!app.incognito && app.set.restore) restore();
         boolean opened = open(getIntent());
-        if (!opened && front == null) select(tabs.isEmpty() ? add(null) : tabs.get(tabs.size() - 1));
+        if (!opened && front == null) newTab();
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); open(i); }
 
@@ -182,6 +182,7 @@ public class BrowserActivity extends Activity {
         setTheme(R.style.Feather);
         lightBars(!night);
         build();
+        for (Tab t : tabs) if (t.web != null) t.web.setBackgroundColor(getColor(R.color.bg));
         showFront();
     }
     private boolean builtNight;
