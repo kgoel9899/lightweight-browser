@@ -282,6 +282,13 @@ std::wstring ExePath() {
   }
 }
 
+std::string Asset(const wchar_t* name) {
+  HRSRC r = FindResourceW(nullptr, name, RT_RCDATA);
+  HGLOBAL h = r ? LoadResource(nullptr, r) : nullptr;
+  const char* p = h ? (const char*)LockResource(h) : nullptr;
+  return p ? std::string(p, SizeofResource(nullptr, r)) : std::string();
+}
+
 double Now() {
   FILETIME ft;
   GetSystemTimeAsFileTime(&ft);

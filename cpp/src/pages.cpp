@@ -19,19 +19,11 @@ std::wstring FromEngine(const std::wstring& u) {
   return r;
 }
 
-// One file holds all of them (shared/pages.html, also used by the Rust version). It is stored in the program itself.
-static std::string PageSource() {
-  HRSRC r = FindResourceW(nullptr, L"PAGES", RT_RCDATA);
-  HGLOBAL h = r ? LoadResource(nullptr, r) : nullptr;
-  const char* p = h ? (const char*)LockResource(h) : nullptr;
-  return p ? std::string(p, SizeofResource(nullptr, r)) : std::string();
-}
-
 std::string PageFor(const std::wstring& url, std::wstring& type) {
   std::wstring h = UrlHost(url);
   type = L"text/html; charset=utf-8";
   for (auto k : {L"settings", L"profiles", L"memory", L"extensions", L"import", L"bookmarks", L"history", L"clear", L"help"})
-    if (h == k) return PageSource();
+    if (h == k) return Asset(L"PAGES");  // one file holds all of them
   type = L"text/plain";
   return "";
 }

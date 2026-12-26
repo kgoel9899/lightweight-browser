@@ -82,8 +82,14 @@ static void CreateView(Tab* t, ComPtr<ICoreWebView2NewWindowRequestedEventArgs> 
           c->get_CoreWebView2(&t->web);
           t->state = TabState::Live;
           Wire(t);
+          WireFind(t);
           finish(t->web.Get());
-          if (!args) OpenPending(t);
+          // A new view starts on an empty page. Going somewhere before that page is up makes the engine forget the
+          // first address once a second one opens, and "back" would miss it. So ask the empty page for an answer first.
+          if (!args && FAILED(t->web->ExecuteScript(L"1", Cb<ICoreWebView2ExecuteScriptCompletedHandler>([id](HRESULT, LPCWSTR) {
+                Tab* t = TabById(id);
+                if (t && t->web) OpenPending(t);
+              }).Get()))) OpenPending(t);
           if (!t->win->incognito && !t->own) SyncProfile(t->win->profile);
           t->win->Layout();
           const bool front = Fronts(t);
@@ -206,6 +212,7 @@ static void Wire(Tab* t) {
         BOOL redirected = FALSE;
         a->get_IsRedirected(&redirected);
         if (!redirected && !t->stackNavigation && !t->ownNavigation) t->forward.clear();
+        if (Fronts(t)) t->win->CloseFind();
         t->loading = true;
         t->crashed = false;
         t->checked = false;
@@ -568,9 +575,12 @@ void Activate(Window* w, Tab* t) {
   if (!t) return;
   Tab* old = w->active;
   if (old && old != t) {
+    w->CloseFind();
     // Keep what was being typed in the address bar with its tab.
     old->omniTyped = w->editing;
     if (w->editing) old->omniText = w->EditText();
+    w->editing = false;
+    w->typed.clear();
     Hide(old);
   }
   w->active = t;
@@ -948,22 +958,13 @@ void SetIcon(Tab* t, const std::string& png) {
 //
 // The same as Chrome on Windows. Returns false for keys that the page or the address bar should get.
 
-static void Find(Window* w, int dir) {
+// Finding goes through our own bar. False hands the key to the page, whose engine then opens its own.
+static bool Find(Window* w, int dir, bool fromPage) {
+  if (w->Find(dir)) return true;
   Tab* t = w->active;
-  if (!t || !t->web) return;
-  // The engine's own find bar, opened as if Ctrl+F had been pressed in the page.
-  ComPtr<ICoreWebView2_28> w28;
-  ComPtr<ICoreWebView2Environment15> e15;
-  ComPtr<ICoreWebView2Find> f;
-  if (SUCCEEDED(t->web.As(&w28)) && SUCCEEDED(w28->get_Find(&f)) && f) {
-    if (dir > 0) f->FindNext();
-    else if (dir < 0) f->FindPrevious();
-    else if (g.env && SUCCEEDED(g.env.As(&e15))) {
-      ComPtr<ICoreWebView2FindOptions> o;
-      if (SUCCEEDED(e15->CreateFindOptions(&o))) f->Start(o.Get(), nullptr);
-    }
-  }
+  if (fromPage || !t || !t->ctrl) return false;
   t->ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+  return true;
 }
 
 static void Zoom(Tab* t, int dir) {
@@ -1026,7 +1027,7 @@ bool HandleKey(Window* w, UINT vk, bool ctrl, bool shift, bool alt, bool fromPag
   if (!ctrl && !alt) {
     switch (vk) {
       case VK_F1: NewTab(w, L"feather://help", true); return true;
-      case VK_F3: if (fromPage) return false; Find(w, shift ? -1 : 1); return true;
+      case VK_F3: return Find(w, shift ? -1 : 1, fromPage);
       case VK_F5: if (t) Reload(t, shift); return true;
       case VK_F6: if (GetFocus() == w->edit && t && t->ctrl) t->ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); else w->FocusOmni(); return true;
       case VK_F10: { RECT r = {}; for (auto& h : w->hots) if (h.h == HMenu) r = h.r; POINT p = {r.right, r.bottom}; ClientToScreen(w->hwnd, &p); Post([w, p] { if (FindWindowOf(w->hwnd)) w->MainMenu(p); }); return true; }
@@ -1110,8 +1111,8 @@ bool HandleKey(Window* w, UINT vk, bool ctrl, bool shift, bool alt, bool fromPag
       if (shift) return false;
       if (t && t->web) { ComPtr<ICoreWebView2_25> w25; if (SUCCEEDED(t->web.As(&w25))) w25->ShowSaveAsUI(nullptr); }
       return true;
-    case 'F': if (fromPage || shift) return false; Find(w, 0); return true;
-    case 'G': if (fromPage) return false; Find(w, shift ? -1 : 1); return true;
+    case 'F': return !shift && Find(w, 0, fromPage);
+    case 'G': return Find(w, shift ? -1 : 1, fromPage);
     case 'P':
       if (fromPage && !shift) return false;
       if (t && t->web) { ComPtr<ICoreWebView2_16> w16; if (SUCCEEDED(t->web.As(&w16))) w16->ShowPrintUI(shift ? COREWEBVIEW2_PRINT_DIALOG_KIND_SYSTEM : COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER); }

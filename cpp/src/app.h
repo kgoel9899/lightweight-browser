@@ -89,7 +89,7 @@ struct Suggestion {
 
 enum Hit {
   HNone, HTab, HTabClose, HTabSound, HNewTab, HMin, HMax, HClose, HBack, HForward, HReload, HHome, HOmni, HLock, HStar, HStore,
-  HExt, HPuzzle, HMemory, HAvatar, HMenu, HBookmark, HBookmarkMore, HTile, HRecent, HRetry, HNtpLink
+  HExt, HPuzzle, HMemory, HAvatar, HMenu, HBookmark, HBookmarkMore, HTile, HRetry, HNtpLink, HFindNext, HFindPrev, HFindClose
 };
 struct Hot { RECT r; Hit h; int i; };
 
@@ -114,6 +114,10 @@ struct Window {
   POINT downAt = {};
   int dragDX = 0, dragX = 0;
   std::wstring tipText;
+  // Find bar (find.cpp)
+  HWND findEdit = nullptr;
+  bool finding = false;
+  int findCount = 0, findAt = 0;
   // Address bar
   std::vector<Suggestion> sug;
   int sugSel = -1;
@@ -129,7 +133,8 @@ struct Window {
   int StripH() const;
   int ToolH() const;
   int BarH() const;
-  int TopH() const { return full ? 0 : StripH() + ToolH() + BarH(); }
+  int FindH() const { return finding ? S(40) : 0; }
+  int TopH() const { return (full ? 0 : StripH() + ToolH() + BarH()) + FindH(); }
   RECT Content() const;
 
   void Create(const RECT* where, bool show, int showCmd = SW_SHOWNORMAL);
@@ -157,6 +162,12 @@ struct Window {
   void HideList();
   void PaintList(HDC dc);
   void Pick(int i, bool newTab, bool newWindow);
+
+  bool Find(int dir);
+  void FindChanged();
+  void CloseFind();
+  bool FindKey(UINT vk);
+  void PaintFind(HDC dc);
 
   // Menus (menus.cpp)
   void MainMenu(POINT at);
@@ -218,6 +229,8 @@ void ShowDownloads(Window* w);
 void SleepTab(Tab* t);
 void FreeTab(Tab* t, bool force = false);
 Tab* TabById(int id);
+void FindCounted(int tab);
+void WireFind(Tab* t);
 bool HandleKey(Window* w, UINT vk, bool ctrl, bool shift, bool alt, bool fromPage);
 void MemoryTick();
 size_t MeasureMb();

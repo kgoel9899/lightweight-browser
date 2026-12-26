@@ -7,7 +7,7 @@ import { attach, sleep, targets } from './cdp.mjs';
 
 export const out = fileURLToPath(new URL('../out/', import.meta.url));
 mkdirSync(out, { recursive: true });
-const CLASS = 'FeatherWindow';
+const CLASS = process.env.FEATHER_CLASS || 'FeatherWindow';
 let ask;
 if (process.platform === 'win32') {
   const ps = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', fileURLToPath(new URL('./input-windows.ps1', import.meta.url))], { stdio: ['pipe', 'pipe', 'inherit'] });
@@ -54,5 +54,13 @@ export const results = [];
 export function check(name, pass, detail) {
   results.push({ name, pass: !!pass, detail: pass ? undefined : detail });
   console.log((pass ? '  ok    ' : '  FAIL  ') + name + (pass || detail === undefined ? '' : '   got ' + JSON.stringify(detail)));
+}
+// Checks something that takes a moment: passes as soon as it holds, fails if it doesn't within `ms`.
+export async function soon(name, test, got, ms = 15000) {
+  const end = Date.now() + ms;
+  let ok = await test();
+  while (!ok && Date.now() < end) { await sleep(150); ok = await test(); }
+  check(name, ok, ok ? undefined : await got?.());
+  return ok;
 }
 export { attach, sleep, targets };

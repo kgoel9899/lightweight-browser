@@ -164,7 +164,7 @@ void Window::Fonts() {
   fontSmall = mk(11, FW_NORMAL);
   fontBig = mk(30, FW_SEMIBOLD);
   fontEdit = mk(14, FW_NORMAL);
-  if (edit) SendMessageW(edit, WM_SETFONT, (WPARAM)fontEdit, TRUE);
+  for (HWND h : {edit, findEdit}) if (h) SendMessageW(h, WM_SETFONT, (WPARAM)fontEdit, TRUE);
 }
 void Window::Colors() {
   bool dark = g.set.theme == 2 || (g.set.theme == 0 && SystemDark());
@@ -214,6 +214,10 @@ void Window::Layout() {
     int y = pill.top + (pill.bottom - pill.top - h) / 2;
     SetWindowPos(edit, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   }
+  if (finding) {
+    const int y = TopH() - FindH(), w = min(S(280), (int)all.right - S(150));
+    SetWindowPos(findEdit, nullptr, S(42), y + S(10), max(10, w - S(98)), S(20), SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+  } else if (findEdit) ShowWindow(findEdit, SW_HIDE);
   if (list && IsWindowVisible(list)) ShowList();
 }
 
@@ -228,6 +232,7 @@ void Window::Paint(HDC dc) {
     if (active && active->crashed) PaintCrash(dc, c);
     else if (active && active->state == TabState::Empty) PaintNtp(dc, c);
     else Fill(dc, c, th.page);
+    PaintFind(dc);
     return;
   }
   Graphics gr(dc);
@@ -455,11 +460,40 @@ void Window::Paint(HDC dc) {
     if (kids.empty()) Text(dc, L"Bookmarks you add appear here. Press Ctrl+D on a page to add it.", {S(14), y, W - S(14), y + bh - S(4)}, th.dim, font);
   }
   Fill(dc, {0, TopH() - 1, W, TopH()}, th.line);
+  PaintFind(dc);
 
   RECT c = Content();
   if (active && active->crashed) PaintCrash(dc, c);
   else if (ntp) PaintNtp(dc, c);
   else Fill(dc, c, th.page);
+}
+
+void Window::PaintFind(HDC dc) {
+  if (!finding) return;
+  Graphics gr(dc);
+  gr.SetSmoothingMode(SmoothingModeAntiAlias);
+  gr.SetPixelOffsetMode(PixelOffsetModeHalf);
+  RECT all;
+  GetClientRect(hwnd, &all);
+  const int y = TopH() - FindH(), yb = TopH() - 1;
+  Fill(dc, {0, y, all.right, yb}, th.toolbar);
+  Fill(dc, {0, yb, all.right, yb + 1}, th.line);
+  const int w = min(S(280), (int)all.right - S(150));
+  RECT box = {S(10), y + S(5), S(10) + w, yb - S(5)};
+  Round(gr, box, (float)S(14), th.pill);
+  Icon(gr, IcSearch, {box.left + S(2), box.top, box.left + S(30), box.bottom}, (float)S(14), th.dim, 1.4f);
+  const bool any = findEdit && GetWindowTextLengthW(findEdit);
+  if (any) Text(dc, findCount ? Fmt(L"%d/%d", max(1, findAt), findCount) : L"0/0", {box.right - S(62), box.top, box.right - S(6), box.bottom}, findCount ? th.dim : th.danger, fontSmall, DT_CENTER);
+  int x = box.right + S(6);
+  struct { Hit h; const wchar_t* s; } b[] = {{HFindPrev, L"\x2191"}, {HFindNext, L"\x2193"}, {HFindClose, nullptr}};
+  for (auto& k : b) {
+    RECT r = {x, y + S(5), x + S(30), yb - S(4)};
+    if (hot == k.h) Round(gr, r, (float)S(14), th.hover);
+    if (k.s) Text(dc, k.s, r, findCount ? th.text : th.dim, fontEdit, DT_CENTER);
+    else Icon(gr, IcClose, r, (float)S(15), th.text, 1.3f);
+    hots.push_back({r, k.h, 0});
+    x += S(32);
+  }
 }
 
 // The new tab page. It is part of the window, so an empty tab costs no engine memory.
@@ -562,6 +596,9 @@ void Window::UpdateTip(const Hot& h) {
     case HMemory: s = L"Memory all of Feather is using. Click for details"; break;
     case HAvatar: s = incognito ? L"Incognito" : profile->name; break;
     case HMenu: s = L"Menu (Alt+F)"; break;
+    case HFindPrev: s = L"Previous (Shift+Enter)"; break;
+    case HFindNext: s = L"Next (Enter)"; break;
+    case HFindClose: s = L"Close (Esc)"; break;
     case HLock: { std::wstring sc = active ? UrlScheme(active->url) : L""; s = sc == L"https" ? L"The connection to this site is encrypted" : sc == L"http" ? L"Not secure: others on the network can read or change this page" : L""; break; }
     case HBookmark: if (h.i < (int)profile->bookmarks.bar.kids.size()) { auto& b = profile->bookmarks.bar.kids[h.i]; s = b.title + (b.folder ? L"" : L"\n" + b.url.substr(0, 200)); } break;
     case HTile: if (h.i < (int)tileUrls.size()) s = tileUrls[h.i].substr(0, 200); break;
@@ -688,6 +725,9 @@ void Window::Click(const Hot& h, bool middle, bool ctrl, bool shift) {
     }
     case HTile: if (h.i < (int)tileUrls.size()) open(std::wstring(tileUrls[h.i])); break;
     case HNtpLink: FocusOmni(); break;
+    case HFindPrev: Find(-1); break;
+    case HFindNext: Find(1); break;
+    case HFindClose: CloseFind(); break;
     case HRetry: if (t) { t->crashed = false; Reload(t, false); } break;
     default: break;
   }
@@ -869,13 +909,15 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (w->active && w->active->ctrl) w->active->ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
       return 0;
     case WM_CTLCOLOREDIT: {
-      COLORREF bg = w->inEdit ? (w->th.dark ? w->th.pill : RGB(255, 255, 255)) : (w->hot == HOmni ? w->th.pillHover : w->th.pill);
+      COLORREF bg = (HWND)lp == w->findEdit ? w->th.pill : w->inEdit ? (w->th.dark ? w->th.pill : RGB(255, 255, 255)) : (w->hot == HOmni ? w->th.pillHover : w->th.pill);
       SetTextColor((HDC)wp, w->th.text);
       SetBkColor((HDC)wp, bg);
       SetDCBrushColor((HDC)wp, bg);
       return (LRESULT)GetStockObject(DC_BRUSH);
     }
-    case WM_COMMAND: if (HIWORD(wp) == EN_CHANGE && (HWND)lp == w->edit) { w->OmniChanged(); return 0; } break;
+    case WM_COMMAND: if (HIWORD(wp) == EN_CHANGE && (HWND)lp == w->edit) { w->OmniChanged(); return 0; }
+      if (HIWORD(wp) == EN_CHANGE && (HWND)lp == w->findEdit) { w->FindChanged(); return 0; }
+      break;
     case WM_MOUSEMOVE: {
       if (w->down == HTab && !w->dragging && (wp & MK_LBUTTON) && abs(pt.x - w->downAt.x) + abs(pt.y - w->downAt.y) > w->S(6)) w->dragging = true;
       if (w->dragging && w->downI < (int)w->tabs.size()) {
@@ -1034,7 +1076,7 @@ void Window::Create(const RECT* where, bool show, int showCmd) {
   CreateWindowExW(0, kClass, APP_NAME, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, X, Y, WW, HH, nullptr, nullptr, inst, this);
   dpi = GetDpiForWindow(hwnd);
   if (!dpi) dpi = 96;
-  if (fresh && dpi != 96) {
+  if (fresh) {  // a comfortable size at this screen's scaling, but never bigger than the screen
     RECT r;
     GetWindowRect(hwnd, &r);
     MONITORINFO mi = {sizeof mi};

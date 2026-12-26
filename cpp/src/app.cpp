@@ -410,10 +410,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     if (m.message == WM_KEYDOWN || m.message == WM_SYSKEYDOWN) {
       HWND root = GetAncestor(m.hwnd, GA_ROOT);
       Window* w = FindWindowOf(root);
-      if (w && (m.hwnd == w->hwnd || m.hwnd == w->edit)) {
+      if (w && (m.hwnd == w->hwnd || m.hwnd == w->edit || (m.hwnd == w->findEdit && w->findEdit))) {
         bool ctrl = GetKeyState(VK_CONTROL) < 0, shift = GetKeyState(VK_SHIFT) < 0, alt = GetKeyState(VK_MENU) < 0;
         bool altGr = ctrl && alt && GetKeyState(VK_RMENU) < 0;
         if (m.hwnd == w->edit && w->OmniKey((UINT)m.wParam)) continue;
+        if (m.hwnd == w->findEdit && w->findEdit && w->FindKey((UINT)m.wParam)) continue;
         if (!altGr && FindWindowOf(root) && HandleKey(w, (UINT)m.wParam, ctrl, shift, alt, false)) continue;
       }
     }
