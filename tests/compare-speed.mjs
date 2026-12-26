@@ -36,7 +36,7 @@ for (const [name, exe, args] of browsers) {
   const p = spawn(exe, [...args(d), 'http://127.0.0.1:8124/bench.html'], { stdio: 'ignore' });
   try {
     const page = await attach(t => t.url.endsWith('/bench.html'));
-    for (let i = 0; i < 60 && !result[name].work; i++) { await sleep(1000); result[name].work = await page.eval('window.result'); }
+    for (let i = 0; i < 150 && !result[name].work; i++) { await sleep(1000); result[name].work = await page.eval('window.result'); }
   } catch (e) { console.log(e.message); }
   console.log(name.padEnd(10), 'page work:', result[name].work, 'ms');
   await stop(p);
