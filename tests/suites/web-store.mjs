@@ -9,4 +9,5 @@ export default async () => {
   const p = await attach(t => t.url.endsWith('/extensions'));
   const all = () => p.eval('document.body.innerText');
   await soon('the extension was added', async () => (await all()).includes(name), async () => (await all()).slice(0, 300), 20000); await ui.shot('store-extensions');
+  await ui.go('https://accounts.google.com/', 5000); await soon('Google shows its sign-in page', async () => /sign in|google/i.test(await ui.title()), ui.title, 20000); await sleep(2000); await ui.shot('google-sign-in');
 };

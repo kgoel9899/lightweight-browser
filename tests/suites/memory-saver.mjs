@@ -3,7 +3,7 @@ import { ui, check, soon, attach, sleep, targets } from '../lib/ui.mjs';
 export default async () => {
   const S = 'http://localhost:8123/';
   let p = await attach(t => t.url === S + 'a.html');
-  await p.eval('scrollTo(0,700)'); p.close();
+  await p.eval('scrollTo(0,700)'); await sleep(400); p.close(); // long enough for the page to be drawn there
   await ui.key('ctrl+t'); await ui.go('localhost:8123/b.html'); await sleep(1000);
   await ui.shot('two-tabs');
   await ui.go('feather://memory', 1500); await sleep(9000); await ui.shot('tab-asleep');

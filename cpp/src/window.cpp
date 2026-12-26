@@ -205,12 +205,11 @@ void Window::Layout() {
   DeleteDC(m);
   ReleaseDC(hwnd, dc);
   RECT pill = {};
-  int right = 0;
-  for (auto& h : hots) { if (h.h == HOmni) pill = h.r; if (h.h == HStar || h.h == HStore) right = right ? min<int>(right, h.r.left) : h.r.left; }
+  for (auto& h : hots) if (h.h == HOmni) pill = h.r;
   if (full || pill.right <= pill.left) ShowWindow(edit, SW_HIDE);
   else {
     int h = S(20), x = pill.left + S(34);
-    int w = max(10, (right ? right : (int)pill.right) - x - S(6));
+    int w = max(10, addressEnd - x - S(6));
     int y = pill.top + (pill.bottom - pill.top - h) / 2;
     SetWindowPos(edit, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   }
@@ -427,8 +426,10 @@ void Window::Paint(HDC dc) {
       Round(gr, q, (float)S(13), have ? th.hover : th.accent);
       Text(dc, s, q, have ? th.dim : (th.dark ? RGB(15, 30, 28) : RGB(255, 255, 255)), fontBold, DT_CENTER);
       hots.push_back({q, have ? HNone : HStore, 0});
+      px = q.left;
     }
   }
+  addressEnd = px;
   hots.push_back({lr, HLock, 0});
   hots.push_back({pill, HOmni, 0});
 

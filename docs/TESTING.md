@@ -11,6 +11,7 @@ page. Screenshots and figures from the newest run are on the
 | `windows-and-pages` | history, bookmarks, help, new and incognito windows, full screen, find, every own page |
 | `menus-and-session` | address completion, menus by keyboard, dragging and pinning tabs, tabs coming back after a restart |
 | `import-and-extensions` | bookmarks, history and extensions from a made-up Chrome profile; running, opening and removing an extension |
+| `web-store` | adding uBlock Origin Lite from the real Chrome Web Store with the button in the address bar |
 | `memory-saver` | a background tab sleeps, is freed, and comes back at the same place |
 | `installer.ps1` | installs without administrator rights, shows in Start and Apps, opens, closes, uninstalls completely |
 | `compare-memory.mjs` | the same pages in Feather and in Chrome: see [PERFORMANCE](PERFORMANCE.md) |
@@ -33,5 +34,4 @@ They use a data folder of their own and never touch your Feather or Chrome profi
 ## Not covered by tests
 
 - Signing in with a real Google account, and saving passwords: that needs an account.
-- Installing from the Chrome Web Store: extensions from a folder, a `.crx` file and a Chrome profile are tested.
 - Printing, camera and microphone, Windows 10, several screens with different scaling.

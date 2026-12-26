@@ -71,6 +71,7 @@ pub struct Window {
     pub tab_scroll: Cell<i32>,
     pub tab_w: Cell<i32>,
     pub dragging: Cell<bool>,
+    pub address_end: Cell<i32>, // where the buttons inside the address bar begin
     down_at: Cell<POINT>,
     drag_dx: Cell<i32>,
     pub drag_x: Cell<i32>,
@@ -217,7 +218,7 @@ impl Window {
             ReleaseDC(Some(h), dc);
         }
         let pill = self.place(Hit::Address);
-        let right = self.hots.borrow().iter().filter(|k| k.h == Hit::Star || k.h == Hit::Store).map(|k| k.r.left).min().unwrap_or(pill.right);
+        let right = self.address_end.get();
         unsafe {
             if self.full.get() || pill.right <= pill.left {
                 let _ = ShowWindow(self.edit(), SW_HIDE);
@@ -491,6 +492,7 @@ impl Window {
             tab_scroll: Cell::default(),
             tab_w: Cell::default(),
             dragging: Cell::default(),
+            address_end: Cell::default(),
             down_at: Cell::default(),
             drag_dx: Cell::default(),
             drag_x: Cell::default(),

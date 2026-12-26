@@ -112,6 +112,7 @@ struct Window {
   int hotI = -1, downI = -1;
   int tabScroll = 0, tabW = 0;
   bool dragging = false;
+  int addressEnd = 0;           // where the buttons inside the address bar begin
   POINT downAt = {};
   int dragDX = 0, dragX = 0;
   std::wstring tipText;

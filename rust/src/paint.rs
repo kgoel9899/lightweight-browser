@@ -287,6 +287,7 @@ impl Window {
             "feather" => g.icon(Ic::Feather, lr, s(15), th.accent, 1.5),
             _ => g.icon(Ic::Page, lr, s(14), th.dim, 1.3),
         }
+        self.address_end.set(pill.right - s(4));
         if !self.popup && !url.is_empty() {
             let right = pill.right - s(4);
             let r = rect(right - s(28), pill.top + s(3), right, pill.bottom - s(3));
@@ -296,6 +297,7 @@ impl Window {
             let saved = self.profile.bookmarks.borrow().find_url(&url).is_some();
             g.icon(if saved { Ic::StarFull } else { Ic::Star }, r, s(16), if saved { th.accent } else { th.dim }, 1.3);
             self.hot_spot(r, Hit::Star, 0);
+            self.address_end.set(r.left - s(4));
             let id = if self.incognito { String::new() } else { extensions::store_id(&url) };
             if !id.is_empty() {
                 let have = self.profile.exts.borrow().iter().any(|e| e.id == id);
@@ -305,6 +307,7 @@ impl Window {
                 g.round(q, s(13), if have { th.hover } else { th.accent });
                 g.text(text, q, if have { th.dim } else { th.on_accent() }, f.bold, Align::Center);
                 self.hot_spot(q, if have { Hit::None } else { Hit::Store }, 0);
+                self.address_end.set(q.left);
             }
         }
         self.hot_spot(lr, Hit::Lock, 0);
