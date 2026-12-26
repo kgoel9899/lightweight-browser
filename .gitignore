@@ -3,3 +3,4 @@ target/
 *.o
 *.log
 node_modules/
+tests/out/

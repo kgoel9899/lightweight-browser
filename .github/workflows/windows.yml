@@ -1,0 +1,36 @@
+name: Build and test on Windows
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-cpp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -yq g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis
+      - run: make -C cpp -j4
+      - uses: actions/upload-artifact@v4
+        with: { name: feather-cpp, path: cpp/build/Feather.exe }
+  test-cpp:
+    needs: build-cpp
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: feather-cpp, path: cpp/build }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Shortcuts, tabs, windows and own pages
+        run: node tests/run.mjs shortcuts windows-and-pages
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-images-cpp, path: tests/out, if-no-files-found: ignore }
