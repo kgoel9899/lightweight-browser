@@ -32,6 +32,8 @@ Play Store keeps up to date. The app itself is plain Java with no libraries.
 5. **Left alone:** tabs that play sound or hold something you typed, and sites you've chosen to keep ready.
 6. After a restart, only the tab in front loads.
 
+7. After freeing tabs, Feather asks the engine to clean up at once instead of whenever it next would.
+
 The price: going back to a tab you left a while ago loads the page again, which takes a moment and some data.
 
 ## What's different from Chrome, and from Feather for Windows
@@ -42,6 +44,9 @@ The price: going back to a tab you left a while ago loads the page again, which 
 - **Incognito runs as a separate process with its own data folder**, which is deleted when the last incognito tab
   closes.
 - A page with a bad security certificate can't be opened at all; there's no "continue anyway".
+- **One engine process for all tabs.** That's how Android's engine works inside an app. It's part of why Feather uses
+  less memory, but sites are kept apart less strictly than in Chrome, which gives most sites a process of their own.
+  When a page brings the engine down, every open page loads again.
 - No page translation, no notifications from websites, and no sound once you've left the app for a while.
 - Passwords are filled in by Android's own password service (Google's or another one you've chosen), not by Feather.
 

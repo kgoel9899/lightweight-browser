@@ -56,7 +56,7 @@ await part('Pages', async () => {
   check('opens a typed address', await until(async () => (await pages()).some(at('long.html'))), JSON.stringify(await pages()));
   check('shows the site in the address bar', await see('localhost'));
   await sleep(800);
-  await tap('Second page');
+  await tapIn('#next', at('long.html'));
   check('follows a link', await until(async () => (await pages()).some(at('two.html'))));
   await back();
   check('goes back', await until(async () => (await pages()).some(at('long.html'))));
@@ -64,7 +64,7 @@ await part('Pages', async () => {
   check('goes forward', await until(async () => (await pages()).some(at('two.html'))));
   const ua = seen.find(s => s.path === 'long.html').agent;
   check('tells sites what it is', /Chrome\/\d+/.test(ua) && /Feather\/1\.0$/.test(ua) && !/wv|Version\/4/.test(ua), ua);
-  await tap('Long page in a new tab');
+  await tapIn('a[target]', at('two.html'));
   await sleep(1500);
   check('a link can open a new tab', await see('2 tabs, switch tabs'), screen().map(n => n.name).join('|'));
   await back();
@@ -148,14 +148,14 @@ await part('Bookmarks and history', async () => {
 await part('Downloads', async () => {
   open(S + 'two.html');
   await sleep(1500);
-  await tap('A file');
+  await tapIn('a[href$=bin]', at('two.html'));
   check('downloads a file', await until(() => /1000/.test(sh('ls -l /sdcard/Download/feather-test.bin')), 20000), sh('ls -l /sdcard/Download'));
   await tapIn('#made', at('two.html')); shot('made-file');
   check('saves a file the page made', await until(() => /made here/.test(sh('cat /sdcard/Download/feather-*.txt /sdcard/Download/made*')), 10000), sh('ls -l /sdcard/Download'));
   await menu('Downloads');
   check('lists it', await see('feather-test.bin'));
   await back();
-  await tap('Call');
+  await tapIn('a[href^=tel]', at('two.html'));
   check('asks before opening another app', await see('Open another app?'));
   shot('dialog');
   await tap('Stay here');

@@ -46,7 +46,7 @@ start and run pages at about the same speed.
 - Notifications from websites that are closed, page translation, and casting to a TV.
 - Extensions in the old format (Manifest V2), which Chrome has dropped too, and starting an extension that has no
   pop-up from its toolbar button.
-- Run on anything but Windows 10 and 11 (64-bit).
+- Run on anything but Windows 10 and 11 (64-bit). For phones there's a [separate Android app](android/README.md).
 
 ## Get it
 
