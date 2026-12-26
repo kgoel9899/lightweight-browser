@@ -204,14 +204,12 @@ await part('Incognito', async () => {
 });
 await part('Restart', async () => {
   start(); await sleep(1500);
-  const l = await tabs();
-  const n = l.length - l.filter(t => t === 'no memory').length + ' tabs, switch tabs'; // empty tabs aren't kept
-  await back();
+  const before = +(screen().find(n => /switch tabs$/.test(n.name)) || { name: '0' }).name.split(' ')[0];
   key('KEYCODE_HOME'); await sleep(1500);
   sh(`am force-stop ${APP}`);
   start(); await sleep(3000);
-  const now = (screen().find(n => /switch tabs$/.test(n.name)) || {}).name;
-  check('brings the tabs back', n && n === now, n + ' then ' + now);
+  const now = +(screen().find(n => /switch tabs$/.test(n.name)) || { name: '0' }).name.split(' ')[0];
+  check('brings the tabs back', before > 5 && (now === before || now === before - 1), before + ' then ' + now); // an empty tab isn't kept
   check('but loads only the one in front', (await pages()).length <= 1, (await pages()).length);
 });
 await part('Engine trouble', async () => {

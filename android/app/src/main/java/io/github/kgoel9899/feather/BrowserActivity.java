@@ -745,6 +745,7 @@ public class BrowserActivity extends Activity {
     void fullscreen(View v, WebChromeClient.CustomViewCallback c) {
         if (full != null) { root.removeView(full); full = null; if (fullDone != null) fullDone.onCustomViewHidden(); fullDone = null; }
         boolean on = v != null;
+        column.setImportantForAccessibility(on ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         if (on) { full = v; fullDone = c; v.setBackgroundColor(0xff000000); root.addView(v, Ui.frame(Ui.FILL, Ui.FILL, 0)); }
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController w = getWindow().getInsetsController();
