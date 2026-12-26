@@ -1,0 +1,6 @@
+# Rust 1.101 changed how "-windows-gnu" programs keep per-thread data. Linked with Ubuntu 24.04's MinGW-w64, they crash
+# as they start on real Windows (not under Wine). Move on only after the tests have passed on Windows.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+targets = ["x86_64-pc-windows-gnu"]

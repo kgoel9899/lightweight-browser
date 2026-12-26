@@ -20,8 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -q && sudo apt-get install -yq g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis
-      - if: matrix.version == 'rust'
-        run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu && rustup default stable
       - run: make -C ${{ matrix.version }} -j4 installer
       - uses: actions/upload-artifact@v4
         with: { name: 'feather-${{ matrix.version }}', path: '${{ matrix.version }}/build/*.exe' }
