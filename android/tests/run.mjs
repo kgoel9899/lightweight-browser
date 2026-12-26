@@ -5,7 +5,7 @@ import { createServer as createSecure } from 'node:https';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { APP, adb, at, back, engine, hold, js, key, open, out, pages, pids, screen, see, sh, shot, sleep, tap, type, until } from './device.mjs';
+import { APP, adb, at, back, engine, hold, js, key, open, out, pages, pids, screen, see, sh, shot, sleep, tap, tapIn, type, until } from './device.mjs';
 
 const site = new URL('./site/', import.meta.url), seen = [];
 const answer = (q, r) => {
@@ -112,12 +112,12 @@ await part('Memory saver', async () => {
   check('and still knows the way back', await see(/^Search Google or type/));
   open(S + 'form.html');
   await sleep(1500);
-  await tap(/Write here|^f$/);
+  await tapIn('#f', at('form.html'));
   type('hello');
   await back(); // the keyboard
   open(S + 'sound.html');
   await sleep(1500);
-  await tap('Play');
+  await tapIn('#play', at('sound.html'));
   await sleep(500);
   open(S + 'p6'); await sleep(800); open(S + 'p7'); await sleep(800); open(S + 'p8');
   await sleep(17000);
@@ -149,13 +149,14 @@ await part('Downloads', async () => {
   await sleep(1500);
   await tap('A file');
   check('downloads a file', await until(() => /1000/.test(sh('ls -l /sdcard/Download/feather-test.bin')), 20000), sh('ls -l /sdcard/Download'));
-  await tap('A file the page makes');
+  await tapIn('#made', at('two.html')); shot('made-file');
   check('saves a file the page made', await until(() => /made here/.test(sh('cat /sdcard/Download/feather-*.txt /sdcard/Download/made*')), 10000), sh('ls -l /sdcard/Download'));
   await menu('Downloads');
   check('lists it', await see('feather-test.bin'));
   await back();
   await tap('Call');
   check('asks before opening another app', await see('Open another app?'));
+  shot('dialog');
   await tap('Stay here');
   await js('pick.click(),1', at('two.html'));
   await sleep(2500);
@@ -173,7 +174,7 @@ await part('Errors', async () => {
 await part('Whole screen', async () => {
   open(S + 'sound.html');
   await sleep(1500);
-  await tap('Whole screen');
+  await tapIn('#wide', at('sound.html'));
   await sleep(1000);
   check('a page can fill the screen', !screen().some(n => n.name === 'Address bar'));
   await back();
@@ -201,14 +202,15 @@ await part('Incognito', async () => {
 });
 await part('Restart', async () => {
   start(); await sleep(1500);
-  const n = (screen().find(n => /switch tabs$/.test(n.name)) || {}).name;
+  const l = await tabs();
+  const n = l.length - l.filter(t => t === 'no memory').length + ' tabs, switch tabs'; // empty tabs aren't kept
+  await back();
   key('KEYCODE_HOME'); await sleep(1500);
   sh(`am force-stop ${APP}`);
   start(); await sleep(3000);
   const now = (screen().find(n => /switch tabs$/.test(n.name)) || {}).name;
   check('brings the tabs back', n && n === now, n + ' then ' + now);
   check('but loads only the one in front', (await pages()).length <= 1, (await pages()).length);
-  shot('restart');
 });
 await part('Engine trouble', async () => {
   open(S + 'long.html');

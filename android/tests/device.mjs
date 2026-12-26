@@ -26,6 +26,14 @@ export function screen() {
   }
   return [];
 }
+/** Taps something in a page. The screen's own list doesn't always have what's inside a page. */
+export async function tapIn(selector, match, process) {
+  const [x, y, z] = await js(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2,devicePixelRatio]})()`, match, process);
+  sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml');
+  const [, l, t] = sh('cat /sdcard/w.xml').match(/class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]/) || [0, 0, 270];
+  sh(`input tap ${Math.round(+l + x * z)} ${Math.round(+t + y * z)}`);
+  await sleep(500);
+}
 const same = (n, w) => w instanceof RegExp ? w.test(n.text) || w.test(n.name) : n.text === w || n.name === w;
 export const see = (w, ms = 10000) => until(() => screen().find(n => same(n, w)), ms, 100);
 export async function tap(w, ms = 10000) {

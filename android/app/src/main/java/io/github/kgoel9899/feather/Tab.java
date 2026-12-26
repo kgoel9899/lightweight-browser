@@ -153,7 +153,7 @@ final class Tab {
     WebView make() {
         WebView w = web = new WebView(a);
         madeAt = SystemClock.elapsedRealtime();
-        w.setBackgroundColor(a.getColor(R.color.bg));
+        w.setBackgroundColor(a.getColor(R.color.bg)); // no white flash on a dark phone
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -214,7 +214,10 @@ final class Tab {
             url = u;
             a.changed(Tab.this);
         }
-        @Override public void onPageCommitVisible(WebView v, String u) { prepare(v); }
+        @Override public void onPageCommitVisible(WebView v, String u) {
+            v.setBackgroundColor(0xffffffff); // what pages without a colour of their own expect; dark ones paint over it
+            prepare(v);
+        }
         @Override public void onPageFinished(WebView v, String u) {
             if (web != v) return;
             loading = false;

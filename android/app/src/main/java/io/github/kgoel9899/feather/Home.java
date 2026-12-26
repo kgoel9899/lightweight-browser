@@ -31,7 +31,7 @@ final class Home extends ScrollView {
         t.setTypeface(Ui.bold());
         t.setPadding(Ui.dp(a, 10), 0, 0, 0);
         name.addView(t);
-        c.addView(name);
+        c.addView(name, Ui.lin(Ui.WRAP, Ui.WRAP, 0));
         LinearLayout box = Ui.row(a);
         box.setBackground(Ui.press(a, R.color.side, 27));
         box.setOnClickListener(v -> a.editAddress());

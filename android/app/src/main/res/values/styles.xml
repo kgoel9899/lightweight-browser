@@ -2,9 +2,19 @@
     <string name="app_name">Feather</string>
     <string name="incognito_name">Feather incognito</string>
     <style name="Base" parent="android:Theme.Material.Light.NoActionBar"/>
+    <style name="DialogBase" parent="android:Theme.DeviceDefault.Light.Dialog.Alert"/>
+    <!-- The phone's own dialogs, in Feather's colour. -->
+    <style name="Dialog" parent="DialogBase">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:buttonBarButtonStyle">@style/DialogButton</item>
+    </style>
+    <style name="DialogButton" parent="android:Widget.DeviceDefault.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+    </style>
     <style name="Feather" parent="Base">
         <item name="android:windowBackground">@color/side</item>
         <item name="android:colorAccent">@color/accent</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
         <item name="android:colorPrimary">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/dim</item>

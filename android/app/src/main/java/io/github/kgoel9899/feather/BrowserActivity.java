@@ -182,8 +182,8 @@ public class BrowserActivity extends Activity {
         setTheme(R.style.Feather);
         lightBars(!night);
         build();
-        for (Tab t : tabs) if (t.web != null) t.web.setBackgroundColor(getColor(R.color.bg));
         showFront();
+        changed(front);
     }
     private boolean builtNight;
     private void lightBars(boolean light) {
@@ -282,6 +282,7 @@ public class BrowserActivity extends Activity {
         l.setClickable(true);
         TextView h = Ui.text(this, "This page can't be opened", 20, R.color.text);
         h.setTypeface(Ui.bold());
+        h.setGravity(Gravity.CENTER);
         l.addView(h);
         errorText = Ui.text(this, "", 15, R.color.dim);
         errorText.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 22));
