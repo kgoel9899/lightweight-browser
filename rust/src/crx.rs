@@ -88,6 +88,7 @@ fn verify_rsa_sha256(der: &[u8], sig: &[u8], hash: &[u8]) -> bool {
 }
 
 pub struct Package {
+    #[cfg_attr(not(test), allow(dead_code))]
     pub id: String,
     pub key: String, // base64, as a manifest holds it
     pub zip: Vec<u8>,
