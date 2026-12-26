@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows::Win32::System::Diagnostics::Debug::{EXCEPTION_POINTERS, RtlCaptureStackBackTrace, SetUnhandledExceptionFilter};
 use windows::Win32::System::Threading::{CreateMutexW, ExitProcess};
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -179,6 +180,7 @@ fn main() {
     }
     // A bug that stops the browser leaves a line in the log saying where it was.
     std::panic::set_hook(Box::new(|p| app::log(&format!("stopped: {p}").replace('\n', " "))));
+    unsafe { SetUnhandledExceptionFilter(Some(crashed)) };
     g.load_profiles();
     open(&a, true);
     g.with_engine(|| {}); // warm the engine up while the first page is being picked
@@ -198,6 +200,20 @@ fn main() {
     g.profiles.borrow().iter().for_each(|p| p.history.borrow_mut().compact());
     // Everything is saved; let Windows take the rest back at once rather than tidying up slowly.
     unsafe { ExitProcess(0) }
+}
+
+/// The same for a crash inside Windows or the engine: what it was, and the calls that led there as offsets into
+/// this program.
+unsafe extern "system" fn crashed(e: *const EXCEPTION_POINTERS) -> i32 {
+    let mut frames = [std::ptr::null_mut(); 40];
+    let base = window::instance().0 as usize;
+    unsafe {
+        let r = &*(*e).ExceptionRecord;
+        let n = RtlCaptureStackBackTrace(0, &mut frames, None) as usize;
+        let ours: Vec<String> = frames[..n].iter().map(|f| (*f as usize).wrapping_sub(base)).filter(|f| *f < 1 << 24).map(|f| format!("{f:x}")).collect();
+        app::log(&format!("crashed: {:08x} at {:x}, called from {}", r.ExceptionCode.0, (r.ExceptionAddress as usize).wrapping_sub(base), ours.join(" ")));
+    }
+    0 // Windows takes it from here
 }
 
 /// Keys pressed while the window or the address bar has the focus. Those pressed in a page come from the engine.

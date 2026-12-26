@@ -50,6 +50,7 @@ for (const s of up ? suites : []) {
 }
 check('still running at the end', gone === null, 'exit code ' + gone);
 const bad = results.filter(r => !r.pass).length;
+if (bad) console.log(await readFile(join(local, 'feather.log'), 'utf8').catch(() => 'nothing in the log'));
 console.log(`${results.length - bad} passed, ${bad} failed`);
 await writeFile(out + `results-${suites.join('+')}.json`, JSON.stringify(results, null, 1));
 app.kill();
