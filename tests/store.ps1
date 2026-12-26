@@ -7,8 +7,8 @@ $id = Get-Content "$root/store/identity.json" -Raw | ConvertFrom-Json
 $sdk = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1).FullName
 $cert = New-SelfSignedCertificate -Type Custom -Subject $id.publisher -KeyUsage DigitalSignature -FriendlyName 'Feather test' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(2) `
   -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-Export-Certificate $cert "$env:TEMP\feather-test.cer" | Out-Null
-Import-Certificate "$env:TEMP\feather-test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+Export-Certificate -Cert $cert -FilePath "$env:TEMP\feather-test.cer" | Out-Null
+Import-Certificate -FilePath "$env:TEMP\feather-test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 $copy = "$env:TEMP\feather-test.msix"; Copy-Item (Resolve-Path $Package) $copy -Force
 & $sdk sign /q /fd SHA256 /sha1 $cert.Thumbprint $copy; if ($LASTEXITCODE) { throw 'signing failed' }
 try {
