@@ -64,8 +64,8 @@ incognito windows
 
 **Keywords:** browser, web browser, lightweight, low memory, tabs, extensions, fast
 
-**Pictures:** the four screenshots and the 300 x 300 icon in [`store/listing/`](../store/listing). Take new ones with
-`node tests/run.mjs store-pictures`.
+**Pictures:** the three screenshots and the 300 x 300 icon in [`store/listing/`](../store/listing). Take new ones with
+`node tests/run.mjs store-pictures` on a large screen.
 
 **Why `runFullTrust` is needed**
 
