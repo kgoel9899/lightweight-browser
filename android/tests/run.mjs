@@ -37,7 +37,7 @@ const canLook = !/cannot run as root/.test(root);
 for (const p of [8123, 8443]) adb('reverse', `tcp:${p}`, `tcp:${p}`);
 sh(`pm clear ${APP}`);
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0');
-sh('cmd uimode night no; settings put system accelerometer_rotation 0; logcat -c');
+sh('cmd uimode night no; settings put system accelerometer_rotation 0; settings put secure immersive_mode_confirmations confirmed; logcat -c');
 key('KEYCODE_WAKEUP'); sh('wm dismiss-keyguard');
 for (let i = 0; i < 6 && screen().some(n => /isn't responding/.test(n.text)); i++) await tap('Wait', 2000).catch(() => {}); // the phone's own trouble, not ours
 
@@ -149,8 +149,9 @@ await part('Downloads', async () => {
   await sleep(1500);
   await tap('A file');
   check('downloads a file', await until(() => /1000/.test(sh('ls -l /sdcard/Download/feather-test.bin')), 20000), sh('ls -l /sdcard/Download'));
-  await tapIn('#made', at('two.html')); shot('made-file');
+  await tapIn('#made', at('two.html')); shot('made-file'); console.log('        ' + await js('typeof window.__featherFile+" "+location.href', at('two.html')));
   check('saves a file the page made', await until(() => /made here/.test(sh('cat /sdcard/Download/feather-*.txt /sdcard/Download/made*')), 10000), sh('ls -l /sdcard/Download'));
+  console.log(sh('logcat -d -s Feather chromium cr_AwContents').split('\n').slice(-15).join('\n'));
   await menu('Downloads');
   check('lists it', await see('feather-test.bin'));
   await back();

@@ -41,6 +41,7 @@ final class Downloads {
 
     private void fetch(Tab t, String url, String agent, String disposition, String type) {
         String s = Address.scheme(url);
+        android.util.Log.i("Feather", "download of a " + s + " address"); // the kind, never the address
         if (s.equals("data")) { inline(url, disposition); return; }
         if (s.equals("blob")) { blob(t.web, url, disposition); return; }
         if (!Address.web(url)) { a.say("This can't be downloaded"); return; }
@@ -73,6 +74,7 @@ final class Downloads {
             try { s = new org.json.JSONArray("[" + r + "]").optString(0); } catch (org.json.JSONException e) { s = "-"; }
             if (s.isEmpty() && left > 0) { poll(w, disposition, left - 1); return; }
             w.evaluateJavascript("delete window.__featherFile", null);
+            android.util.Log.i("Feather", "the page handed over " + s.length() + " characters");
             if (s.startsWith("data:")) inline(s, disposition); else a.say("This file couldn't be downloaded");
         }), 250);
     }
@@ -98,7 +100,7 @@ final class Downloads {
                 try (FileOutputStream o = new FileOutputStream(f)) { o.write(b); }
             }
             a.say("Saved " + name + " to Downloads");
-        } catch (Exception e) { a.say("The file couldn't be saved"); }
+        } catch (Exception e) { android.util.Log.w("Feather", "saving failed", e); a.say("The file couldn't be saved"); }
     }
 
     List<Item> all() {
