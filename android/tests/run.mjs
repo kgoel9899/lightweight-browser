@@ -27,7 +27,7 @@ const part = async (name, f) => { console.log(name); try { await f(); } catch (e
 const calm = async () => { for (let i = 0; i < 4 && !screen().some(n => n.name === 'Address bar'); i++) await back(); };
 const tabs = async () => { await tap(/switch tabs$/); const l = screen(); const r = l.filter(n => /(·| )?(in front|in memory|no memory)$/.test(n.text) && n.type.endsWith('TextView')).map(n => n.text); return r; };
 const menu = async item => { await tap('Menu'); await tap(item); };
-const address = async s => { await tap('Address bar'); await sleep(400); type(s); key('KEYCODE_ENTER'); };
+const address = async s => { await tap('Address bar'); await sleep(400); type(s); await see('Open this address'); key('KEYCODE_ENTER'); await sleep(1500); if (screen().some(n => n.name === 'Clear')) key('KEYCODE_ENTER'); };
 const start = () => sh(`am start -W -n ${APP}/.BrowserActivity`);
 
 const root = adb('root').toString();
@@ -149,9 +149,8 @@ await part('Downloads', async () => {
   await sleep(1500);
   await tap('A file');
   check('downloads a file', await until(() => /1000/.test(sh('ls -l /sdcard/Download/feather-test.bin')), 20000), sh('ls -l /sdcard/Download'));
-  await tapIn('#made', at('two.html')); shot('made-file'); console.log('        ' + await js('typeof window.__featherFile+" "+location.href', at('two.html')));
+  await tapIn('#made', at('two.html')); shot('made-file');
   check('saves a file the page made', await until(() => /made here/.test(sh('cat /sdcard/Download/feather-*.txt /sdcard/Download/made*')), 10000), sh('ls -l /sdcard/Download'));
-  console.log(sh('logcat -d -s Feather chromium cr_AwContents').split('\n').slice(-15).join('\n'));
   await menu('Downloads');
   check('lists it', await see('feather-test.bin'));
   await back();
@@ -177,7 +176,7 @@ await part('Whole screen', async () => {
   await sleep(1500);
   await tapIn('#wide', at('sound.html'));
   await sleep(1000);
-  check('a page can fill the screen', !screen().some(n => n.name === 'Address bar'));
+  check('a page can fill the screen', await until(() => !screen().some(n => n.name === 'Address bar'), 8000), screen().map(n => n.text || n.name).join('|'));
   await back();
   check('Back ends it', await see('Address bar'));
 });
