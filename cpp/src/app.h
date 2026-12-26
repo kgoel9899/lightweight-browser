@@ -1,0 +1,260 @@
+// The browser's objects: App > Profile, Window > Tab.
+#pragma once
+#include "store.h"
+#include "util.h"
+#include "wv2.h"
+
+#include <commctrl.h>
+
+#include <functional>
+#include <map>
+#include <memory>
+
+#define APP_NAME L"Feather"
+#define APP_VERSION L"1.0.0"
+
+struct Window;
+struct Profile;
+
+struct NavEntry { std::wstring url, title; };
+
+// Where a tab is in its life. Only Live tabs have a web page in memory.
+enum class TabState {
+  Empty,      // the new tab page: drawn by us, uses no engine memory
+  Loading,    // its web view is being created
+  Live,
+  Asleep,     // page frozen: no CPU, memory handed back to Windows
+  Freed       // page closed; opens again when picked
+};
+
+struct Tab {
+  int id = 0;
+  Window* win = nullptr;
+  TabState state = TabState::Empty;
+  std::wstring url, title;
+  HBITMAP icon = nullptr;
+  bool pinned = false, muted = false, audible = false, loading = false;
+  bool fullscreen = false, crashed = false, usesCamera = false, dirty = false;
+  bool own = false;             // its view shows the browser's own pages, in an engine profile without extensions
+  bool ownNavigation = false;   // the next navigation was started by us, not by a page
+  bool stackNavigation = false; // ... and moves through the saved back/forward list
+  bool checked = false;         // `dirty`, `scrollY` and the back list are up to date
+  int typedNext = 0;
+  int scrollY = 0;
+  double zoom = 1;
+  ULONGLONG hiddenSince = 0;    // tick count; 0 while in front
+  std::vector<NavEntry> back, forward;  // kept when a tab is freed
+  std::wstring omniText;        // what was being typed when the tab was left
+  bool omniTyped = false;
+  int opener = 0;
+  ComPtr<ICoreWebView2Controller> ctrl;
+  ComPtr<ICoreWebView2> web;
+  ~Tab();
+};
+
+struct ExtInfo {
+  std::wstring id, name, version, dir, popup, options, icon, description;
+  bool enabled = true, pinned = false, fromStore = false;
+  HBITMAP bmp = nullptr;
+};
+
+struct Profile {
+  std::wstring id, name, dir;
+  int color = 0;
+  History history;
+  Bookmarks bookmarks;
+  std::vector<ExtInfo> exts;
+  std::map<std::wstring, HBITMAP> icons;  // site pictures by host
+  bool synced = false;                    // settings and extensions have been handed to the engine
+
+  HBITMAP IconFor(const std::wstring& url);
+  void SaveIcon(const std::wstring& url, const std::string& png);
+  void LoadExts();
+  void SaveExts();
+  ExtInfo* Ext(const std::wstring& id);
+};
+
+struct ClosedTab { std::wstring url, title; std::vector<NavEntry> back; bool window = false; std::vector<NavEntry> rest; std::wstring profile; };
+
+struct Theme {
+  COLORREF frame, toolbar, tabHover, text, dim, pill, pillHover, accent, line, hover, page, danger;
+  bool dark;
+};
+
+struct Suggestion {
+  enum Kind { Search, Url, History, Bookmark, OpenTab } kind = Search;
+  std::wstring text, detail, url;
+  int tabId = 0;
+};
+
+enum Hit {
+  HNone, HTab, HTabClose, HTabSound, HNewTab, HMin, HMax, HClose, HBack, HForward, HReload, HHome, HOmni, HLock, HStar, HStore,
+  HExt, HPuzzle, HMemory, HAvatar, HMenu, HBookmark, HBookmarkMore, HTile, HRecent, HRetry, HNtpLink
+};
+struct Hot { RECT r; Hit h; int i; };
+
+struct Window {
+  HWND hwnd = nullptr, edit = nullptr, list = nullptr, tip = nullptr;
+  Profile* profile = nullptr;
+  bool incognito = false, popup = false;  // popup: a page's own small window, without tabs
+  std::vector<std::unique_ptr<Tab>> tabs;
+  Tab* active = nullptr;
+  std::vector<int> recentTabs;  // most recently used first
+  int dpi = 96;
+  bool full = false;            // F11 or a page's full screen
+  WINDOWPLACEMENT before = {sizeof(WINDOWPLACEMENT)};
+  LONG styleBefore = 0;
+  HFONT font = nullptr, fontBold = nullptr, fontSmall = nullptr, fontBig = nullptr, fontEdit = nullptr;
+  Theme th{};
+  std::vector<Hot> hots;
+  Hit hot = HNone, down = HNone;
+  int hotI = -1, downI = -1;
+  int tabScroll = 0, tabW = 0;
+  bool dragging = false;
+  POINT downAt = {};
+  int dragDX = 0, dragX = 0;
+  std::wstring tipText;
+  // Address bar
+  std::vector<Suggestion> sug;
+  int sugSel = -1;
+  std::wstring typed;           // what the person typed, without the completed part
+  bool editing = false, inEdit = false, deleting = false;
+  int sugSeq = 0;
+  std::vector<std::wstring> webSug;
+  std::vector<std::wstring> tileUrls;
+  ULONGLONG shownAt = 0;
+
+  int S(int v) const { return MulDiv(v, dpi, 96); }
+  int Index(const Tab* t) const;
+  int StripH() const;
+  int ToolH() const;
+  int BarH() const;
+  int TopH() const { return full ? 0 : StripH() + ToolH() + BarH(); }
+  RECT Content() const;
+
+  void Create(const RECT* where, bool show, int showCmd = SW_SHOWNORMAL);
+  void Fonts();
+  void Colors();
+  void Layout();              // places the edit box and the page
+  void Redraw(bool all = false);
+  void Paint(HDC dc);
+  void PaintNtp(HDC dc, const RECT& r);
+  void PaintCrash(HDC dc, const RECT& r);
+  Hot At(POINT p) const;
+  void Click(const Hot& h, bool middle, bool ctrl, bool shift);
+  void SetFull(bool on);
+  void UpdateTip(const Hot& h);
+
+  // Address bar (omnibox.cpp)
+  void ShowUrl(bool force = false);
+  void FocusOmni(bool selectAll = true);
+  std::wstring EditText() const;
+  void OmniChanged();
+  void OmniGo(bool newTab, bool addCom, bool newWindow);
+  bool OmniKey(UINT vk);
+  void BuildSuggestions();
+  void ShowList();
+  void HideList();
+  void PaintList(HDC dc);
+  void Pick(int i, bool newTab, bool newWindow);
+
+  // Menus (menus.cpp)
+  void MainMenu(POINT at);
+  void TabMenu(int i, POINT at);
+  void ExtMenu(POINT at);
+  void ExtItemMenu(const std::wstring& id, POINT at);
+  void AvatarMenu(POINT at);
+  void BookmarkMenu(int id, POINT at);
+  void BookmarkFolderMenu(const Bookmark& f, POINT at);
+  void HistoryMenu(bool back, POINT at);
+};
+
+struct App {
+  std::wstring dataDir;
+  HWND msg = nullptr;                       // hidden window for posted work and single-instance messages
+  Settings set;
+  std::vector<std::unique_ptr<Profile>> profiles;
+  std::vector<std::unique_ptr<Window>> windows;
+  std::vector<ClosedTab> closed;
+  ComPtr<ICoreWebView2Environment> env;
+  bool engineStarting = false, quitting = false, sessionDirty = false;
+  std::vector<std::function<void()>> whenEngine;
+  std::wstring engineVersion;
+  size_t memoryMb = 0;
+  int nextTab = 1;
+  Window* front = nullptr;                  // last window that was in front
+};
+extern App g;
+
+// app.cpp
+void Post(std::function<void()> f);                       // run later on the main thread
+void Background(std::function<void()> f);                 // run on a worker thread
+void Log(const wchar_t* f, ...);
+Profile* AddProfile(const std::wstring& id, const std::wstring& name, int color);
+Profile* FindProfile(const std::wstring& id);
+void SaveProfiles();
+void SaveSession();
+bool RestoreSession();
+void WithEngine(std::function<void()> f);
+Window* NewWindow(Profile* p, bool incognito, const RECT* where = nullptr);
+Window* FindWindowOf(HWND h);
+void CloseWindowNow(Window* w);
+void Quit();
+
+// tabs.cpp
+Tab* NewTab(Window* w, const std::wstring& url, bool front, int at = -1, Tab* opener = nullptr,
+            ICoreWebView2NewWindowRequestedEventArgs* args = nullptr);
+void Activate(Window* w, Tab* t);
+void CloseTab(Tab* t, bool remember = true);
+void MoveTab(Window* w, int from, int to);
+void MoveToWindow(Tab* t, Window* to, int at);
+void Go(Tab* t, const std::wstring& url, bool typed = false);
+void GoBack(Tab* t);
+void GoForward(Tab* t);
+void Reload(Tab* t, bool hard);
+void ReopenClosed(Window* w);
+void ShowDownloads(Window* w);
+void SleepTab(Tab* t);
+void FreeTab(Tab* t, bool force = false);
+Tab* TabById(int id);
+bool HandleKey(Window* w, UINT vk, bool ctrl, bool shift, bool alt, bool fromPage);
+void MemoryTick();
+size_t MeasureMb();
+size_t ChromeMb(int* processes);
+void SetIcon(Tab* t, const std::string& png);
+void ApplyWindowVisible(Window* w);
+void Toast(Window* w, const std::wstring& text);
+
+// pages.cpp
+bool IsOwnPage(const std::wstring& url);
+std::wstring ToEngine(const std::wstring& url);           // feather://settings -> the address the engine sees
+std::wstring FromEngine(const std::wstring& url);
+std::string PageFor(const std::wstring& url, std::wstring& type);
+void PageMessage(Tab* t, const Json& m);
+void OpenOwn(Window* w, const std::wstring& name);        // e.g. "settings"; reuses an open one
+
+// extensions.cpp
+void ShowExtension(Window* w, const std::wstring& id, RECT anchor);
+void HideExtension();
+bool ExtensionPopupOpen();
+void InstallFolder(Profile* p, const std::wstring& dir, bool fromStore, std::function<void(std::wstring err, std::wstring name)> done);
+void InstallCrx(Profile* p, const std::string& crx, const std::string& wantId, bool fromStore, std::function<void(std::wstring err, std::wstring name)> done);
+void InstallFromStore(Profile* p, const std::wstring& id, std::function<void(std::wstring err, std::wstring name)> done);
+void RemoveExtension(Profile* p, const std::wstring& id);
+void EnableExtension(Profile* p, const std::wstring& id, bool on);
+void UpdateExtensions(Profile* p, std::function<void(int updated, std::wstring err)> done);
+std::wstring StoreId(const std::wstring& url);            // extension id on a Chrome Web Store page, or ""
+// Runs `f` with the engine's side of a profile, or null if there is none.
+void WithProfile(Profile* p, std::function<void(ICoreWebView2Profile*)> f);
+void SyncProfile(Profile* p);                            // once per run: settings, and any extension the engine has lost
+void ApplyProfileSettings();
+bool ReadManifest(const std::wstring& dir, ExtInfo& e, std::wstring& err);
+
+// import.cpp
+Json ScanChrome();
+void ImportChrome(Profile* p, const Json& what, std::function<void(Json result)> done);
+
+// gfx.cpp
+HBITMAP PngToBitmap(const std::string& png, int size);
+Theme MakeTheme(bool dark, bool incognito);
+bool SystemDark();
