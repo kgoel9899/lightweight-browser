@@ -11,7 +11,7 @@ fi
 export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$bin/avdmanager" create avd --force -n feather -k "$image" -d pixel_6 > /dev/null
 avd=$ANDROID_AVD_HOME/feather.avd
-printf 'hw.ramSize=%s\nhw.lcd.width=1080\nhw.lcd.height=2280\nhw.lcd.density=420\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' "$ram" >> "$avd/config.ini"
+printf 'hw.ramSize=%s\nhw.lcd.width=1080\nhw.lcd.height=2280\nhw.lcd.density=420\ndisk.dataPartition.size=3G\nhw.keyboard=yes\n' "$ram" >> "$avd/config.ini"
 nohup "$sdk/emulator/emulator" -avd feather -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory "$ram" -cores "$(nproc)" > /tmp/emulator.log 2>&1 &
 for _ in $(seq 150); do
   kill -0 $! 2>/dev/null || break
