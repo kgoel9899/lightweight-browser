@@ -297,9 +297,10 @@ static LRESULT CALLBACK ListProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     case WM_MOUSEMOVE: if (w) {
       int i = (GET_Y_LPARAM(lp) - w->S(6)) / RowH(w);
-      static LPARAM last;  // ignore the "move" Windows sends when the list appears under a still pointer
-      if (lp == last) return 0;
-      last = lp;
+      POINT p;  // ignore the "move" Windows sends when the list changes under a still pointer
+      GetCursorPos(&p);
+      if (p.x == w->listPointer.x && p.y == w->listPointer.y) return 0;
+      w->listPointer = p;
       if (i >= 0 && i < (int)w->sug.size() && i != w->sugSel) { w->sugSel = i; InvalidateRect(h, nullptr, FALSE); }
     } return 0;
     case WM_LBUTTONUP: case WM_MBUTTONUP: if (w) {
@@ -323,6 +324,7 @@ void Window::ShowList() {
     reg = RegisterClassW(&c);
   }
   if (!list) list = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kListClass, nullptr, WS_POPUP, 0, 0, 0, 0, hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
+  if (!IsWindowVisible(list)) GetCursorPos(&listPointer);
   RECT p = {};
   for (auto& h : hots) if (h.h == HOmni) p = h.r;
   POINT a = {p.left, p.bottom + S(4)};

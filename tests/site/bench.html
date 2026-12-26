@@ -1,0 +1,8 @@
+<!doctype html><title>Benchmark</title><body><div id=box></div><script>
+// A few seconds of what pages do most: building and changing a long list, laying it out, sorting and JSON.
+const rows = n => { box.replaceChildren(); for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'r'; d.innerHTML = `<b>${i}</b> <a href="#${i}">row ${i * 7919 % n}</a> <i style="padding:${i % 5}px">x</i>`; box.append(d); } return box.offsetHeight; };
+const change = () => { let h = 0; for (const d of [...box.children]) { d.style.width = 200 + d.childNodes.length * 7 + 'px'; if (!(h++ % 50)) h += box.offsetHeight % 2; } return h; };
+const data = () => { let a = Array.from({ length: 60000 }, (_, i) => ({ id: i * 7919 % 60000, name: 'n' + i % 977, v: Math.sin(i) })); for (let k = 0; k < 4; k++) { a = JSON.parse(JSON.stringify(a)); a.sort((x, y) => x.name < y.name ? -1 : x.name > y.name ? 1 : x.id - y.id); } return a.length; };
+const once = () => { const t = performance.now(); rows(6000); change(); rows(3000); data(); return performance.now() - t; };
+(async () => { const l = []; for (let i = 0; i < 12; i++) { l.push(once()); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); } l.splice(0, 3); l.sort((a, b) => a - b); window.result = Math.round(l[l.length >> 1]); document.title = 'Benchmark ' + result; })();
+</script>

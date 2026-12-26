@@ -55,7 +55,7 @@ pub struct Omni {
     turn: Cell<i32>,
     web: RefCell<Vec<String>>,
     completed: RefCell<Option<Suggestion>>, // the address the box was completed to
-    pointer: Cell<isize>,
+    pointer: Cell<POINT>, // where it was when the list last changed
 }
 
 pub const LIST_CLASS: PCWSTR = w!("FeatherRustList");
@@ -389,6 +389,9 @@ impl Window {
             if o.window.get().is_invalid() {
                 o.window.set(CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, LIST_CLASS, None, WS_POPUP, 0, 0, 0, 0, Some(self.hwnd()), None, Some(instance()), None).unwrap_or_default());
             }
+            if !self.list_open() {
+                o.pointer.set(pointer());
+            }
             let p = self.place(Hit::Address);
             let at = self.to_screen(p.left, p.bottom + self.s(4));
             let (w, h) = (p.right - p.left, n * self.s(36) + self.s(12));
@@ -408,6 +411,12 @@ impl Window {
             let _ = unsafe { DestroyWindow(l) };
         }
     }
+}
+
+fn pointer() -> POINT {
+    let mut p = POINT::default();
+    let _ = unsafe { GetCursorPos(&mut p) };
+    p
 }
 
 unsafe fn replace_selection(edit: HWND, s: &str) {
@@ -432,8 +441,9 @@ pub unsafe extern "system" fn list_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM)
             let _ = EndPaint(h, &ps);
         },
         WM_MOUSEMOVE => {
-            // Windows sends a "move" when the list appears under a still pointer; that one is ignored.
-            if let Some(w) = owner().filter(|w| w.omni.pointer.replace(lp.0) != lp.0) {
+            // Windows also sends a "move" when the list changes under a still pointer; those are ignored.
+            let at = pointer();
+            if let Some(w) = owner().filter(|w| w.omni.pointer.replace(at) != at) {
                 let i = row(&w);
                 if i < w.omni.list.borrow().len() && w.omni.picked.replace(i) != i {
                     let _ = unsafe { InvalidateRect(Some(h), None, false) };

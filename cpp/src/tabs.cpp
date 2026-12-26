@@ -209,6 +209,7 @@ static void Wire(Tab* t) {
           if (t->own && Starts(url, L"http")) Post([id, url] { if (Tab* t = TabById(id)) Go(t, url); });
           return;
         }
+        a->get_NavigationId(&t->navigation);
         BOOL redirected = FALSE;
         a->get_IsRedirected(&redirected);
         if (!redirected && !t->stackNavigation && !t->ownNavigation) t->forward.clear();
@@ -255,8 +256,11 @@ static void Wire(Tab* t) {
         Tab* t = TabById(id);
         if (!t) return;
         BOOL ok = FALSE;
+        UINT64 n = 0;
         a->get_IsSuccess(&ok);
-        AfterNavigation(t, ok);
+        a->get_NavigationId(&n);
+        // Not one that a newer one replaced, nor the empty page a new view starts on.
+        if (n == t->navigation) AfterNavigation(t, ok);
       }).Get(), &k);
 
   w->add_NewWindowRequested(Cb<ICoreWebView2NewWindowRequestedEventHandler>(
@@ -449,7 +453,6 @@ static void AfterNavigation(Tab* t, bool ok) {
   LPWSTR u = nullptr;
   if (t->web && SUCCEEDED(t->web->get_Source(&u))) {
     std::wstring s = FromEngine(Take(u));
-    if (s == L"about:blank" && t->ownNavigation && t->url != s) return;  // only the empty page a new view starts on
     if (!s.empty() && s != L"about:blank") t->url = s;
   }
   t->loading = false;

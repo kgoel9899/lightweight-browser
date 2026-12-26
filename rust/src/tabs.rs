@@ -54,6 +54,7 @@ pub struct Tab {
     pub own: Cell<bool>,     // its view shows the browser's own pages, in an engine profile without extensions
     own_navigation: Cell<bool>,   // the next navigation was started by us, not by a page
     stack_navigation: Cell<bool>, // ... and moves through the back/forward list
+    navigation: Cell<u64>, // the engine's number for the newest one
     typed_next: Cell<i64>,
     pub scroll: Cell<i64>,
     pub zoom: Cell<f64>,
@@ -93,6 +94,7 @@ impl Tab {
             own: Cell::default(),
             own_navigation: Cell::default(),
             stack_navigation: Cell::default(),
+            navigation: Cell::default(),
             typed_next: Cell::default(),
             scroll: Cell::default(),
             zoom: Cell::new(1.0),
@@ -383,6 +385,7 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
                 }
                 return;
             }
+            let _ = unsafe { a.NavigationId(t.navigation.as_ptr()) };
             let redirected = get_bool(|p| unsafe { a.IsRedirected(p) });
             if !redirected && !t.stack_navigation.get() && !t.own_navigation.get() {
                 t.forward.borrow_mut().clear();
@@ -437,8 +440,12 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
     });
     on!(web, add_HistoryChanged, HistoryChangedEventHandler, |_, _| { with(id, |_, w| w.redraw(false)) });
     on!(web, add_NavigationCompleted, NavigationCompletedEventHandler, |_, a| {
-        let ok = a.is_some_and(|a| get_bool(|p| unsafe { a.IsSuccess(p) }));
-        with(id, |t, w| after_navigation(t, w, ok));
+        let Some(a) = a else { return Ok(()) };
+        let ok = get_bool(|p| unsafe { a.IsSuccess(p) });
+        let mut n = 0;
+        unsafe { a.NavigationId(&mut n)? };
+        // Not one that a newer one replaced, nor the empty page a new view starts on.
+        with(id, |t, w| if n == t.navigation.get() { after_navigation(t, w, ok) });
     });
     on!(web, add_NewWindowRequested, NewWindowRequestedEventHandler, |_, a| {
         let Some(a) = a else { return Ok(()) };
@@ -602,9 +609,6 @@ fn engine_exited() {
 fn after_navigation(t: &Rc<Tab>, w: &Rc<Window>, ok: bool) {
     if let Some(web) = t.web() {
         let s = pages::from_engine(&get_str(|p| unsafe { web.Source(p) }));
-        if s == "about:blank" && t.own_navigation.get() && *t.url.borrow() != s {
-            return; // only the empty page a new view starts on
-        }
         if !s.is_empty() && s != "about:blank" {
             t.url.replace(s);
         }

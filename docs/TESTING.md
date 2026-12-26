@@ -14,7 +14,7 @@ page. Screenshots and figures from the newest run are on the
 | `memory-saver` | a background tab sleeps, is freed, and comes back at the same place |
 | `installer.ps1` | installs without administrator rights, shows in Start and Apps, opens, closes, uninstalls completely |
 | `compare-memory.mjs` | the same pages in Feather and in Chrome: see [PERFORMANCE](PERFORMANCE.md) |
-| `compare-speed.mjs` | start-up time and Speedometer 3.1 in both |
+| `compare-speed.mjs` | start-up time and a small page benchmark in both |
 | `cargo test` | addresses, history, bookmarks, settings, extension packages |
 
 ## Run them yourself

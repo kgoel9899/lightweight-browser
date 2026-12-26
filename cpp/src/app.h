@@ -39,6 +39,7 @@ struct Tab {
   bool ownNavigation = false;   // the next navigation was started by us, not by a page
   bool stackNavigation = false; // ... and moves through the saved back/forward list
   bool checked = false;         // `dirty`, `scrollY` and the back list are up to date
+  UINT64 navigation = 0;        // the engine's number for the newest one
   int typedNext = 0;
   int scrollY = 0;
   double zoom = 1;
@@ -124,6 +125,7 @@ struct Window {
   std::wstring typed;           // what the person typed, without the completed part
   bool editing = false, inEdit = false, deleting = false;
   int sugSeq = 0;
+  POINT listPointer = {};       // where the pointer was when the list last changed
   std::vector<std::wstring> webSug;
   std::vector<Suggestion> completed;  // the address the box was completed to, if any
   std::vector<std::wstring> tileUrls;

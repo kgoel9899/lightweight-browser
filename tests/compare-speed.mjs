@@ -1,8 +1,8 @@
-// Times Feather and Google Chrome on this Windows PC: how long until a page is up, and the Speedometer 3.1 benchmark.
+// Times Feather and Google Chrome on this Windows PC: how long until a page is up, and a small benchmark (site/bench.html).
 //   node tests/compare-speed.mjs [path\to\Feather.exe]        writes tests/out/speed.json and speed.md
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,8 @@ const feather = process.argv[2] || fileURLToPath(new URL('../cpp/build/Feather.e
 const chrome = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].map(d => join(d || '', 'Google/Chrome/Application/chrome.exe')).find(existsSync);
 const flags = '--remote-debugging-port=9222 --remote-allow-origins=*';
 let shown = null; // the page itself says when it's up
-createServer((q, r) => { if (q.url === '/up') shown?.(); r.setHeader('content-type', 'text/html'); r.end(q.url === '/up' ? '' : '<title>Up</title>Up<script>requestAnimationFrame(()=>requestAnimationFrame(()=>fetch("/up")))</script>'); }).listen(8124, '127.0.0.1');
+const bench = readFileSync(new URL('./site/bench.html', import.meta.url));
+createServer((q, r) => { if (q.url === '/up') shown?.(); r.setHeader('content-type', 'text/html'); r.end(q.url === '/bench.html' ? bench : q.url === '/up' ? '' : '<title>Up</title>Up<script>requestAnimationFrame(()=>requestAnimationFrame(()=>fetch("/up")))</script>'); }).listen(8124, '127.0.0.1');
 const dir = n => mkdtempSync(join(tmpdir(), n));
 const browsers = [['Feather', feather, d => ['--data-dir=' + d, '--engine-args=' + flags]]];
 if (chrome) browsers.push(['Chrome', chrome, d => ['--user-data-dir=' + d, '--no-first-run', '--no-default-browser-check', ...flags.split(' ')]]);
@@ -32,16 +33,16 @@ for (const [name, exe, args] of browsers) {
   times.sort((a, b) => a - b);
   result[name] = { start: times[times.length >> 1], starts: times };
   console.log(name.padEnd(10), 'first page after', result[name].start, 'ms', JSON.stringify(times));
-  const p = spawn(exe, [...args(d), 'https://browserbench.org/Speedometer3.1/?startAutomatically=true'], { stdio: 'ignore' });
+  const p = spawn(exe, [...args(d), 'http://127.0.0.1:8124/bench.html'], { stdio: 'ignore' });
   try {
-    const page = await attach(t => t.url.includes('browserbench.org'));
-    for (let i = 0; i < 100 && !result[name].speedometer; i++) { await sleep(3000); result[name].speedometer = parseFloat(await page.eval('document.querySelector("#result-number")?.textContent || ""')) || undefined; }
+    const page = await attach(t => t.url.endsWith('/bench.html'));
+    for (let i = 0; i < 60 && !result[name].work; i++) { await sleep(1000); result[name].work = await page.eval('window.result'); }
   } catch (e) { console.log(e.message); }
-  console.log(name.padEnd(10), 'Speedometer 3.1:', result[name].speedometer);
+  console.log(name.padEnd(10), 'page work:', result[name].work, 'ms');
   await stop(p);
 }
 writeFileSync(out + 'speed.json', JSON.stringify(result, null, 1));
 const cell = (n, k, unit = '') => result[n]?.[k] ? result[n][k] + unit : '-';
-const md = `| | Feather | Chrome |\n|---|---|---|\n| start to first page (middle of 5) | ${cell('Feather', 'start', ' ms')} | ${cell('Chrome', 'start', ' ms')} |\n| Speedometer 3.1 (higher is faster) | ${cell('Feather', 'speedometer')} | ${cell('Chrome', 'speedometer')} |\n`;
+const md = `| | Feather | Chrome |\n|---|---|---|\n| start to first page (middle of 5) | ${cell('Feather', 'start', ' ms')} | ${cell('Chrome', 'start', ' ms')} |\n| building, changing and sorting long lists | ${cell('Feather', 'work', ' ms')} | ${cell('Chrome', 'work', ' ms')} |\n`;
 writeFileSync(out + 'speed.md', md); console.log(md);
 process.exit(0);
