@@ -19,7 +19,7 @@ $(OUT)/%.o: src/%.cpp $(wildcard src/*.h) | $(OUT)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 $(OUT)/loader.o: $(WV2)/WebView2Loader.cpp | $(OUT)      # third-party code: built quietly
 	$(CXX) -std=c++17 -O2 -w -DUNICODE -D_UNICODE -c $< -o $@
-$(OUT)/res.o: src/app.rc src/app.manifest src/app.ico | $(OUT)
+$(OUT)/res.o: src/app.rc src/app.manifest src/app.ico ../shared/pages.html | $(OUT)
 	$(WINDRES) -I src src/app.rc -O coff -o $@
 $(OUT)/Feather.exe: $(OBJ)
 	$(CXX) -o $@ $(OBJ) $(LDFLAGS) $(LIBS)

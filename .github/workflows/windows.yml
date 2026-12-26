@@ -27,8 +27,6 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with: { name: feather-cpp, path: cpp/build }
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
       - name: Shortcuts and tabs
         if: always()
         run: node tests/run.mjs shortcuts
