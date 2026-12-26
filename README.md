@@ -15,11 +15,12 @@ Task Manager's figure for ten real sites, on the same Windows PC ([how it was me
 
 | | Feather | Chrome |
 |---|---|---|
-| One empty tab | 2 MB | 188 to 195 MB |
+| One empty tab | 2 MB | 180 to 195 MB |
 | Ten tabs, just opened | 1.2 to 1.4 GB | 1.3 to 1.8 GB |
 | Ten tabs, three minutes later | **174 to 264 MB** | 833 to 1,523 MB |
 
-The big difference comes from putting background tabs to sleep. A tab you're looking at costs about the same in both.
+The big difference comes from putting background tabs to sleep. A tab you're looking at costs about the same in both, and the two
+start and run pages at about the same speed.
 
 ## What it does
 
