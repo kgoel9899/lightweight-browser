@@ -13,8 +13,8 @@ echo no | "$bin/avdmanager" create avd --force -n feather -k "$image" -d pixel_6
 avd=$ANDROID_AVD_HOME/feather.avd
 sed -i '/^hw.ramSize\|^hw.lcd\|^disk.dataPartition.size\|^hw.keyboard=/d' "$avd/config.ini"
 printf 'hw.ramSize=%s\nhw.lcd.width=1080\nhw.lcd.height=2280\nhw.lcd.density=420\ndisk.dataPartition.size=3G\nhw.keyboard=yes\n' "$ram" >> "$avd/config.ini"
-# Without Vulkan: drawing it in software brings the emulator down on heavy pages.
-nohup "$sdk/emulator/emulator" -avd feather -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -feature -Vulkan -memory "$ram" -cores "$(nproc)" > /tmp/emulator.log 2>&1 &
+# Without Vulkan and the PC's video decoder: heavy pages and videos bring the emulator down with them.
+nohup "$sdk/emulator/emulator" -avd feather -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -feature -Vulkan,-HardwareDecoder -memory "$ram" -cores "$(nproc)" > /tmp/emulator.log 2>&1 &
 for _ in $(seq 150); do
   kill -0 $! 2>/dev/null || break
   [ "$(timeout 5 "$sdk/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break

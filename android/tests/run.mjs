@@ -27,7 +27,9 @@ const part = async (name, f) => { console.log(name); try { await f(); } catch (e
 const calm = async () => { for (let i = 0; i < 4 && !screen().some(n => n.name === 'Address bar'); i++) await back(); };
 const tabs = async () => { await tap(/switch tabs$/); const l = screen(); const r = l.filter(n => /(·| )?(in front|in memory|no memory)$/.test(n.text) && n.type.endsWith('TextView')).map(n => n.text); return r; };
 const menu = async item => { await tap('Menu'); await tap(item); };
-const address = async s => { await tap('Address bar'); await sleep(400); type(s); await see('Open this address'); key('KEYCODE_ENTER'); await sleep(1500); if (screen().some(n => n.name === 'Clear')) key('KEYCODE_ENTER'); };
+// A busy emulator drops keys, so look at what arrived before going on.
+const write = async s => { for (let i = 0; i < 4; i++) { await sleep(600); type(s); if (await until(() => screen().some(n => n.type.endsWith('EditText') && n.text === s), 5000, 400)) return; if (screen().some(n => n.name === 'Clear')) await tap('Clear'); } throw new Error('typing "' + s + '" did not work'); };
+const address = async s => { await tap('Address bar'); await write(s); key('KEYCODE_ENTER'); await sleep(1500); if (screen().some(n => n.name === 'Clear')) key('KEYCODE_ENTER'); };
 const start = () => sh(`am start -W -n ${APP}/.BrowserActivity`);
 
 const root = adb('root').toString();
@@ -73,8 +75,7 @@ await part('Pages', async () => {
 });
 await part('Address bar', async () => {
   await tap('Address bar');
-  await sleep(500);
-  type('long');
+  await write('long');
   const hit = await see('Long page');
   check('finds pages in the history', hit, screen().map(n => n.text).join('|'));
   shot('address-bar');
@@ -83,7 +84,7 @@ await part('Address bar', async () => {
 });
 await part('Find in page', async () => {
   await menu('Find in page');
-  type('feather');
+  await write('feather');
   check('counts the matches', await see('1 of 10'), screen().map(n => n.text).join('|'));
   shot('find');
   await tap('Next match');
@@ -174,9 +175,10 @@ await part('Errors', async () => {
 await part('Whole screen', async () => {
   open(S + 'sound.html');
   await sleep(1500);
+  await until(() => js('document.readyState', at('sound.html')).then(s => s === 'complete', () => false));
   await tapIn('#wide', at('sound.html'));
   await sleep(1000);
-  check('a page can fill the screen', await until(() => !screen().some(n => n.name === 'Address bar'), 8000), screen().map(n => n.text || n.name).join('|'));
+  check('a page can fill the screen', await until(() => !screen().some(n => n.name === 'Address bar'), 8000), await js('document.title+!!document.fullscreenElement', at('sound.html')) + '|' + screen().map(n => n.text || n.name).join('|'));
   await back();
   check('Back ends it', await see('Address bar'));
 });
