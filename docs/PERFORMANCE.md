@@ -32,10 +32,25 @@ The two versions use the same amount: what's left is the engine and the pages.
 - **The large saving is background tabs asleep.** After a minute unused a tab is frozen and Windows takes back
   memory it isn't using. That memory is still reserved: the *committed* figure for ten tabs was about 1.5 to 1.8 GB in
   Feather and 1.6 to 2.3 GB in Chrome. After 15 minutes Feather closes such pages and the reserved memory goes too.
-- **Chrome has a Memory Saver of its own.** Its default is gentler and does little in three minutes. On its strictest
-  setting the gap would be smaller.
 - An empty tab is 2 MB because Feather draws it itself and hasn't started the engine yet. The first real page adds
   the engine, about 75 MB for a simple page.
+
+### Against Chrome's Memory Saver and against Brave
+
+The same ten sites on 27 December 2026, with Chrome's Memory Saver on and set to *Maximum*, and Brave 1.101 (Chromium
+159) as it comes. `tests/compare-saver.mjs` repeats it.
+
+| | 10 tabs opened | 3 minutes later |
+|---|---|---|
+| Feather (C++) | 1,304 and 1,345 MB | **213 and 248 MB** |
+| Chrome, Memory Saver on Maximum | 1,366 and 1,329 MB | 1,111 and 879 MB |
+| Brave (one round) | **958 MB** | 595 MB |
+
+- Even on Maximum, Chrome had unloaded nothing after three minutes. Google only says that tabs become inactive "after a
+  shorter period of time". Once that happens, the gap gets smaller. How much wasn't measured.
+- Feather with every background tab unloaded, as after 15 minutes, used 168 and 186 MB.
+- **Brave is lighter while pages are awake**, by 29% here. It blocks ads and trackers itself, so pages load less.
+  Feather doesn't. An ad blocker such as uBlock Origin Lite can be added to it, but that wasn't measured.
 
 ## Speed
 

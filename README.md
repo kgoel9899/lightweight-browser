@@ -19,6 +19,9 @@ Task Manager's figure for ten real sites, on the same Windows PC ([how it was me
 | Ten tabs, just opened | 1.2 to 1.4 GB | 1.3 to 1.8 GB |
 | Ten tabs, three minutes later | **174 to 264 MB** | 833 to 1,523 MB |
 
+With Chrome's Memory Saver on its strongest setting, Chrome was at 879 to 1,111 MB after three minutes. Brave was at
+595 MB, and at 958 MB just after opening, which is less than Feather, because it blocks ads.
+
 The big difference comes from putting background tabs to sleep. A tab you're looking at costs about the same in both, and the two
 start and run pages at about the same speed.
 
