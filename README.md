@@ -66,9 +66,10 @@ And [on Android](android/README.md):
 | Feather Rust | [FeatherRust-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.0.exe) | The same browser, written in Rust |
 | Feather for Android | [Feather-1.0.0.apk](https://github.com/kgoel9899/lightweight-browser/raw/main/android/release/Feather-1.0.0.apk) | Android 9 and newer ([how to install it](android/INSTALL.md)) |
 
-The installer isn't signed yet, so Windows says "Windows protected your PC". Click **More info**, then **Run anyway**.
-[How to give Feather to friends](docs/SHARING.md) explains the warning, and [the download page](downloads/README.md)
-has the steps for friends and the checksums.
+**The installer isn't signed, so Windows says "Windows protected your PC".** Click **More info**, then **Run anyway**. The
+warning means that Microsoft doesn't know who made the file, not that it found something bad. You can check it yourself: all
+the source is here, Feather has no account, ads or analytics, and [the download page](downloads/README.md) lists what it does
+send, such as address bar suggestions, and each file's SHA-256.
 
 The two Windows versions can be installed side by side. Each keeps its own data.
 
