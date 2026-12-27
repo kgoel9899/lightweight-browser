@@ -158,6 +158,7 @@ await part('Downloads', async () => {
   open(S + 'two.html');
   await sleep(1500);
   await tapIn('a[href$=bin]', at('two.html'));
+  if (+sh('getprop ro.build.version.sdk') < 29) await tap(/^allow$/i); // Android 9 asks before an app may write to Downloads
   check('downloads a file', await until(() => /1000/.test(sh('ls -l /sdcard/Download/feather-test.bin')), 20000), sh('ls -l /sdcard/Download'));
   await tapIn('#made', at('two.html')); shot('made-file');
   check('saves a file the page made', await until(() => /made here/.test(sh('cat /sdcard/Download/feather-*.txt /sdcard/Download/made*')), 10000), sh('ls -l /sdcard/Download'));
@@ -187,7 +188,7 @@ await part('Whole screen', async () => {
   await until(() => js('document.readyState', at('sound.html')).then(s => s === 'complete', () => false));
   await tapIn('#wide', at('sound.html'));
   await sleep(1000);
-  check('a page can fill the screen', await until(() => !screen().some(n => n.name === 'Address bar'), 8000), await js('document.title+!!document.fullscreenElement', at('sound.html')) + '|' + screen().map(n => n.text || n.name).join('|'));
+  check('a page can fill the screen', await until(() => !screen().some(n => n.name === 'Address bar'), 8000), screen().map(n => n.text || n.name).join('|'));
   await back();
   check('Back ends it', await see('Address bar'));
 });
