@@ -7,8 +7,11 @@ export default async () => {
   await sleep(400); p.close();
   await ui.key('ctrl+t'); await ui.go('localhost:8123/b.html'); await sleep(1000);
   await ui.shot('two-tabs');
-  await ui.go('feather://memory', 1500); await sleep(9000); await ui.shot('tab-asleep');
-  p = await attach(t => t.url.endsWith('/memory'));
+  await ui.go('feather://memory', 1500);
+  p = await attach(t => t.url.endsWith('/memory')); const asked = Date.now();
+  await soon('the memory page is there', () => p.eval('!!document.querySelector("main h1")'), undefined, 30000);   // a new profile on a busy disk
+  console.log('        after another ' + (Date.now() - asked) + ' ms');
+  await sleep(9000); await ui.shot('tab-asleep');
   const t = await p.eval('document.querySelector("main").innerText'); console.log('        ' + t.replace(/\s+/g, ' ').slice(0, 500));
   check('a background tab goes to sleep', /asleep/i.test(t), t);
   await p.eval('[...document.querySelectorAll("button")].find(b=>/free/i.test(b.textContent)).click()'); await sleep(2500);
