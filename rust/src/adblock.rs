@@ -5,6 +5,7 @@
 //! ads are allowed is one more rule, so changing that list makes a fresh copy of the extension.
 use std::path::Path;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -14,6 +15,7 @@ use crate::app::*;
 use crate::extensions::{engine_list, with_profile};
 use crate::tabs::{self, Tab};
 use crate::util::*;
+use crate::window::Window;
 use crate::{crx, once};
 
 const ID: &str = "bdnjkigmnmagdlpihemnhofppiffabpa"; // from the key in its manifest
@@ -56,31 +58,32 @@ fn tidy(root: &Path, keep: &str) {
     list_dir(root, true).iter().filter(|d| *d != keep).for_each(|d| remove_tree(&root.join(d)));
 }
 
-fn loading(profile: &str) -> Vec<Rc<Tab>> {
-    let mine = |t: &Rc<Tab>| t.has_page() && !t.own.get() && t.loading.get() && t.win().is_some_and(|w| !w.incognito && w.profile.id == profile);
-    app().tabs().into_iter().filter(mine).collect()
-}
-/// While the engine takes in the rules, it can lose a page that's on its way: the page then never arrives. So the rules
-/// wait until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page that was
-/// asked for meanwhile and still isn't there is asked for again.
+/// The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So the
+/// rules wait until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page
+/// that fails meanwhile is asked for again.
 fn when_quiet(profile: String, tries: u32, f: impl FnOnce() + 'static) {
-    if tries == 0 || loading(&profile).is_empty() {
+    let busy = |t: &Rc<Tab>| t.has_page() && !t.own.get() && t.loading.get() && t.win().is_some_and(|w| !w.incognito && w.profile.id == profile);
+    if tries == 0 || !app().tabs().iter().any(busy) {
         f();
     } else {
         later(250, move || when_quiet(profile, tries - 1, f));
     }
 }
-fn rescue(profile: &str) {
-    for t in loading(profile) {
-        let n = t.navigation.get();
-        later(1500, move || {
-            let url = t.going.borrow().clone();
-            if let Some(web) = t.web().filter(|_| t.loading.get() && t.navigation.get() == n && url.starts_with("http")) {
-                log("asking for a page again");
-                let _ = unsafe { web.Navigate(&HSTRING::from(url)) };
-            }
-        });
+/// For a page that failed. False if it's not the ad blocker's fault.
+pub fn ask_again(t: &Rc<Tab>, w: &Window, why: i32) -> bool {
+    let until = w.profile.ad_until.get();
+    if t.own.get() || w.incognito || until.is_none_or(|u| Instant::now() > u) || !t.going.borrow().starts_with("http") {
+        return false;
     }
+    log(&format!("a page failed while the ad blocker was added ({why}); asking for it again"));
+    let (t, n) = (t.clone(), t.navigation.get());
+    later(400, move || {
+        if let Some(web) = t.web().filter(|_| t.navigation.get() == n) {
+            t.own_navigation.set(true);
+            let _ = unsafe { web.Navigate(&HSTRING::from(&*t.going.borrow())) };
+        }
+    });
+    true
 }
 
 /// Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
@@ -122,6 +125,7 @@ pub fn sync(p: &Rc<Profile>, patience: u32, done: impl FnOnce() + 'static) {
                         return done(); // or the settings changed again meanwhile
                     }
                     let pid = q.id.clone();
+                    q.ad_until.set(Some(Instant::now() + Duration::from_secs(30)));
                     with_profile(&q, move |engine| {
                         let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
                         let path = HSTRING::from(dir.as_os_str());
@@ -133,7 +137,9 @@ pub fn sync(p: &Rc<Profile>, patience: u32, done: impl FnOnce() + 'static) {
                                     remove_tree(&dir);
                                 }
                             }
-                            rescue(&pid);
+                            if let Some(p) = app().profile(&pid) {
+                                p.ad_until.set(Some(Instant::now() + Duration::from_secs(3)));
+                            }
                             done();
                         });
                         let _ = unsafe { p7.AddBrowserExtension(&path, added) };

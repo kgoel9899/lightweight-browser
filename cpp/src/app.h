@@ -72,6 +72,7 @@ struct Profile {
   std::vector<Login> logins;
   bool loginsRead = false;
   Json zooms = Json::Obj();               // by site, as in Chrome
+  ULONGLONG adUntil = 0;                  // until then, pages may fail because of it
   int adJob = 0;                          // counts the ad blocker's changes: see adblock.cpp
   bool synced = false;                    // settings and extensions have been handed to the engine
   enum { Gone, Restoring, Ready } cookies = Gone;  // the session's cookies: see cookies.cpp
@@ -297,6 +298,7 @@ void WithEngineExt(Profile* p, const std::wstring& id, std::function<void(ICoreW
 // adblock.cpp
 bool AdsAllowed(const std::wstring& url);                 // by the person, on this page's site
 void SwitchAds(Tab* t);
+bool AskAgain(Tab* t, int why);                           // for a page that failed; false if it's not the ad blocker's fault
 void SyncAdblock(Profile* p, std::function<void()> done, int patience = 40);
 void SyncAdblock();                                       // after a change in the settings
 

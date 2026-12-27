@@ -272,7 +272,10 @@ static void Wire(Tab* t) {
         a->get_IsSuccess(&ok);
         a->get_NavigationId(&n);
         // Not one that a newer one replaced, nor the empty page a new view starts on.
-        if (n == t->navigation) AfterNavigation(t, ok);
+        if (n != t->navigation) return;
+        COREWEBVIEW2_WEB_ERROR_STATUS why = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+        if (!ok) a->get_WebErrorStatus(&why);
+        if (ok || !AskAgain(t, (int)why)) AfterNavigation(t, ok);
       }).Get(), &k);
 
   w->add_NewWindowRequested(Cb<ICoreWebView2NewWindowRequestedEventHandler>(

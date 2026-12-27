@@ -52,7 +52,7 @@ pub struct Tab {
     pub dirty: Cell<bool>,   // something has been typed into the page
     pub checked: Cell<bool>, // `dirty` and `scroll` are up to date
     pub own: Cell<bool>,     // its view shows the browser's own pages, in an engine profile without extensions
-    own_navigation: Cell<bool>,   // the next navigation was started by us, not by a page
+    pub own_navigation: Cell<bool>,   // the next navigation was started by us, not by a page
     stack_navigation: Cell<bool>, // ... and moves through the back/forward list
     pub navigation: Cell<u64>, // the engine's number for the newest one
     pub going: RefCell<String>, // and where it's going
@@ -461,7 +461,13 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
         let mut n = 0;
         unsafe { a.NavigationId(&mut n)? };
         // Not one that a newer one replaced, nor the empty page a new view starts on.
-        with(id, |t, w| if n == t.navigation.get() { after_navigation(t, w, ok) });
+        let mut why = COREWEBVIEW2_WEB_ERROR_STATUS::default();
+        let _ = unsafe { a.WebErrorStatus(&mut why) };
+        with(id, |t, w| {
+            if n == t.navigation.get() && (ok || !crate::adblock::ask_again(t, w, why.0)) {
+                after_navigation(t, w, ok);
+            }
+        });
     });
     on!(web, add_NewWindowRequested, NewWindowRequestedEventHandler, |_, a| {
         let Some(a) = a else { return Ok(()) };

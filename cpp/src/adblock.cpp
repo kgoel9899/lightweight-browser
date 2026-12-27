@@ -46,26 +46,22 @@ static bool Unpack(const std::wstring& to, const std::vector<std::wstring>& site
 static void Tidy(const std::wstring& root, const std::wstring& keep) { for (auto& d : ListDir(root, true)) if (d != keep) RemoveTree(Join(root, d)); }
 
 static void Later(int ms, std::function<void()> f) { Background([=] { Sleep(ms); Post(f); }); }
-static std::vector<Tab*> Loading(const std::wstring& profile) {
-  std::vector<Tab*> v;
-  for (auto& w : g.windows) if (w->profile->id == profile && !w->incognito) for (auto& t : w->tabs) if (t->web && !t->own && t->loading) v.push_back(t.get());
-  return v;
-}
-// While the engine takes in the rules, it can lose a page that's on its way: the page then never arrives. So the rules wait
-// until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page that was asked for meanwhile and still isn't there is asked for again.
+// The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So the rules
+// wait until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page that fails
+// meanwhile is asked for again.
 static void WhenQuiet(const std::wstring& profile, std::function<void()> f, int tries) {
-  if (!tries || Loading(profile).empty()) f();
+  bool busy = false;
+  for (auto& w : g.windows) if (w->profile->id == profile && !w->incognito) for (auto& t : w->tabs) busy = busy || (t->web && !t->own && t->loading);
+  if (!busy || !tries) f();
   else Later(250, [=] { WhenQuiet(profile, f, tries - 1); });
 }
-static void Rescue(const std::wstring& profile) {
-  for (Tab* t : Loading(profile)) {
-    const int id = t->id;
-    const UINT64 n = t->navigation;
-    Later(1500, [id, n] {
-      Tab* t = TabById(id);
-      if (t && t->web && t->loading && t->navigation == n && Starts(t->going, L"http")) { Log(L"asking for a page again"); t->web->Navigate(t->going.c_str()); }
-    });
-  }
+bool AskAgain(Tab* t, int why) {
+  if (t->own || t->win->incognito || GetTickCount64() > t->win->profile->adUntil || !Starts(t->going, L"http")) return false;
+  Log(L"a page failed while the ad blocker was added (%d); asking for it again", why);
+  const int id = t->id;
+  const UINT64 n = t->navigation;
+  Later(400, [id, n] { Tab* t = TabById(id); if (t && t->web && t->navigation == n) { t->ownNavigation = true; t->web->Navigate(t->going.c_str()); } });
+  return true;
 }
 
 // Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
@@ -87,13 +83,14 @@ void SyncAdblock(Profile* p, std::function<void()> done, int patience) {
         Profile* p = FindProfile(pid);
         if (!p || p->adJob != job) { done(); return; }  // the settings changed again meanwhile
         if (!ok) { Log(L"the ad blocker couldn't be unpacked"); done(); return; }
+        p->adUntil = GetTickCount64() + 30000;
         WithProfile(p, [=](ICoreWebView2Profile* e) {
           ComPtr<ICoreWebView2Profile7> p7;
           if (!e || FAILED(e->QueryInterface(IID_PPV_ARGS(&p7))) ||
               FAILED(p7->AddBrowserExtension(dir.c_str(), Cb<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler>([=](HRESULT hr, ICoreWebView2BrowserExtension*) {
                 if (FAILED(hr)) { Log(L"the ad blocker wasn't accepted: 0x%08lx", (unsigned long)hr); RemoveTree(dir); }
                 else Tidy(root, name);
-                Rescue(pid);
+                if (Profile* p = FindProfile(pid)) p->adUntil = GetTickCount64() + 3000;
                 done();
               }).Get()))) done();
         });
