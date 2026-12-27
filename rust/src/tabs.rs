@@ -284,7 +284,11 @@ fn view_ready(id: i32, r: windows::core::Result<()>, c: Option<ICoreWebView2Cont
             if let Some(t) = app().tab(id).filter(|t| t.has_page()) {
                 cookies::restore(&t, move || {
                     if let Some(t) = app().tab(id).filter(|t| t.has_page()) {
-                        open_pending(&t);
+                        crate::adblock::when_ready(&t.clone(), move || {
+                            if t.has_page() {
+                                open_pending(&t);
+                            }
+                        });
                     }
                 });
             }

@@ -58,15 +58,32 @@ fn tidy(root: &Path, keep: &str) {
     list_dir(root, true).iter().filter(|d| *d != keep).for_each(|d| remove_tree(&root.join(d)));
 }
 
-/// The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So the
-/// rules wait until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page
-/// that fails meanwhile is asked for again.
+/// The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So a new
+/// tab waits for the rules, and the rules wait until nothing is loading, for ten seconds at most (one, when the person has
+/// just switched it). A page that fails all the same is asked for again.
 fn when_quiet(profile: String, tries: u32, f: impl FnOnce() + 'static) {
-    let busy = |t: &Rc<Tab>| t.has_page() && !t.own.get() && t.loading.get() && t.win().is_some_and(|w| !w.incognito && w.profile.id == profile);
+    let busy = |t: &Rc<Tab>| t.has_page() && !t.own.get() && t.loading.get() && t.navigation.get() != 0 && t.win().is_some_and(|w| !w.incognito && w.profile.id == profile);
     if tries == 0 || !app().tabs().iter().any(busy) {
         f();
     } else {
         later(250, move || when_quiet(profile, tries - 1, f));
+    }
+}
+fn ready(p: &Profile) {
+    for f in p.ad_waiting.take().unwrap_or_default() {
+        f();
+    }
+}
+/// Runs `f` once a tab may load its page, after five seconds at most.
+pub fn when_ready(t: &Rc<Tab>, f: impl FnOnce() + 'static) {
+    let w = t.win().filter(|w| !t.own.get() && !w.incognito);
+    let Some(p) = w.map(|w| w.profile.clone()).filter(|p| p.ad_waiting.borrow().is_some()) else { return f() };
+    let first = p.ad_waiting.borrow_mut().as_mut().is_some_and(|l| {
+        l.push(Box::new(f));
+        l.len() == 1
+    });
+    if first {
+        later(5000, move || ready(&p));
     }
 }
 /// For a page that failed. False if it's not the ad blocker's fault.
@@ -87,9 +104,17 @@ pub fn ask_again(t: &Rc<Tab>, w: &Window, why: i32) -> bool {
 }
 
 /// Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
-pub fn sync(p: &Rc<Profile>, patience: u32, done: impl FnOnce() + 'static) {
+pub fn sync(p: &Rc<Profile>, patience: u32, then: impl FnOnce() + 'static) {
     let job = p.ad_job.get() + 1;
     p.ad_job.set(job);
+    p.ad_waiting.borrow_mut().get_or_insert_default();
+    let q = p.clone();
+    let done = move || {
+        if q.ad_job.get() == job {
+            ready(&q); // else a newer change is on its way
+        }
+        then();
+    };
     let (on, sites) = {
         let s = app().set.borrow();
         (s.adblock, s.ads_allowed.clone())
@@ -125,13 +150,17 @@ pub fn sync(p: &Rc<Profile>, patience: u32, done: impl FnOnce() + 'static) {
                         return done(); // or the settings changed again meanwhile
                     }
                     let pid = q.id.clone();
+                    let begun = Instant::now();
                     q.ad_until.set(Some(Instant::now() + Duration::from_secs(30)));
                     with_profile(&q, move |engine| {
                         let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
                         let path = HSTRING::from(dir.as_os_str());
                         let added = once!(ProfileAddBrowserExtensionCompletedHandler, |r, _| {
                             match r {
-                                Ok(()) => tidy(&root, &name),
+                                Ok(()) => {
+                                    tidy(&root, &name);
+                                    log(&format!("the ad blocker's rules went in, in {} ms", begun.elapsed().as_millis()));
+                                }
                                 Err(e) => {
                                     log(&format!("the ad blocker wasn't accepted: 0x{:08x}", e.code().0));
                                     remove_tree(&dir);

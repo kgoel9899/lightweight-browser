@@ -107,7 +107,9 @@ jobs:
           for ($n = 0; $n -lt 60 -and -not (Get-ChildItem $exe -ErrorAction SilentlyContinue); $n++) { Start-Sleep 2 }
           Start-Sleep 20; Get-Process brave* -ErrorAction SilentlyContinue | Stop-Process -Force
           Get-ChildItem $exe -ErrorAction SilentlyContinue | % { "$_ $($_.VersionInfo.ProductVersion)" }
-      - if: ${{ !startsWith(matrix.what, 'real') }}
+      - if: matrix.what == 'ads'
+        run: node tests/compare-saver.mjs $PWD\cpp\build\Feather.exe --ads
+      - if: ${{ !startsWith(matrix.what, 'real') && matrix.what != 'ads' }}
         run: node tests/compare-${{ matrix.what }}.mjs $PWD\cpp\build\Feather.exe
       - if: startsWith(matrix.what, 'real')
         run: $env:FEATHER = "$PWD\cpp\build\Feather.exe"; node tests/run.mjs ${{ matrix.what }}

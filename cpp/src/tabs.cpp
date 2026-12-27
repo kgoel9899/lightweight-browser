@@ -97,7 +97,7 @@ static void CreateView(Tab* t, ComPtr<ICoreWebView2NewWindowRequestedEventArgs> 
           // first address once a second one opens, and "back" would miss it. So ask the empty page for an answer first.
           if (!args && FAILED(t->web->ExecuteScript(L"1", Cb<ICoreWebView2ExecuteScriptCompletedHandler>([id](HRESULT, LPCWSTR) {
                 Tab* t = TabById(id);
-                if (t && t->web) RestoreCookies(t, [id] { Tab* t = TabById(id); if (t && t->web) OpenPending(t); });
+                if (t && t->web) RestoreCookies(t, [id] { Tab* t = TabById(id); if (t && t->web) WhenAdsReady(t, [id] { Tab* t = TabById(id); if (t && t->web) OpenPending(t); }); });
               }).Get()))) OpenPending(t);
           if (!t->win->incognito && !t->own) SyncProfile(t->win->profile);
           t->win->Layout();

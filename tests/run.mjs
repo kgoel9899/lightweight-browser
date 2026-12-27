@@ -46,7 +46,7 @@ await ui.front();
 for (const s of up ? suites : []) {
   console.log(s);
   try { await (await import(`./suites/${s}.mjs`)).default({ chrome, start, ended: () => gone !== null, local, seen: f => data + (process.platform === 'win32' || process.env.FEATHER_DATA ? '\\' : '/') + f }); }
-  catch (e) { check(s + ' ran to the end', false, e.message); await ui.shot('error-' + s); }
+  catch (e) { check(s + ' ran to the end', false, e.message); await ui.shot('error-' + s); console.log('        open: ' + await targets().then(l => l.map(t => t.type + ' ' + t.url).join(', '), e => e.message)); }
 }
 check('still running at the end', gone === null, 'exit code ' + gone);
 const bad = results.filter(r => !r.pass).length;

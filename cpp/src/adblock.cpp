@@ -46,14 +46,29 @@ static bool Unpack(const std::wstring& to, const std::vector<std::wstring>& site
 static void Tidy(const std::wstring& root, const std::wstring& keep) { for (auto& d : ListDir(root, true)) if (d != keep) RemoveTree(Join(root, d)); }
 
 static void Later(int ms, std::function<void()> f) { Background([=] { Sleep(ms); Post(f); }); }
-// The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So the rules
-// wait until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page that fails
-// meanwhile is asked for again.
+// The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So a new tab
+// waits for the rules, and the rules wait until nothing is loading, for ten seconds at most (one, when the person has just
+// switched it). A page that fails all the same is asked for again.
 static void WhenQuiet(const std::wstring& profile, std::function<void()> f, int tries) {
   bool busy = false;
-  for (auto& w : g.windows) if (w->profile->id == profile && !w->incognito) for (auto& t : w->tabs) busy = busy || (t->web && !t->own && t->loading);
+  for (auto& w : g.windows) if (w->profile->id == profile && !w->incognito) for (auto& t : w->tabs) busy = busy || (t->web && !t->own && t->loading && t->navigation);
   if (!busy || !tries) f();
   else Later(250, [=] { WhenQuiet(profile, f, tries - 1); });
+}
+static void Ready(const std::wstring& profile) {
+  Profile* p = FindProfile(profile);
+  if (!p) return;
+  p->adBusy = false;
+  auto q = std::move(p->whenAds);
+  p->whenAds.clear();
+  for (auto& f : q) f();
+}
+void WhenAdsReady(Tab* t, std::function<void()> f) {
+  Profile* p = t->win->profile;
+  if (!p->adBusy || t->own || t->win->incognito) { f(); return; }
+  p->whenAds.push_back(std::move(f));
+  const std::wstring id = p->id;
+  if (p->whenAds.size() == 1) Later(5000, [id] { Ready(id); });
 }
 bool AskAgain(Tab* t, int why) {
   if (t->own || t->win->incognito || GetTickCount64() > t->win->profile->adUntil || !Starts(t->going, L"http")) return false;
@@ -65,10 +80,16 @@ bool AskAgain(Tab* t, int why) {
 }
 
 // Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
-void SyncAdblock(Profile* p, std::function<void()> done, int patience) {
+void SyncAdblock(Profile* p, std::function<void()> then, int patience) {
   const int job = ++p->adJob;
   const std::wstring pid = p->id, root = Join(p->dir, L"AdBlock"), name = g.set.adblock ? Copy() : L"", dir = Join(root, name);
   const auto sites = g.set.adsAllowed;
+  p->adBusy = true;
+  auto done = [pid, then, job] {
+    Profile* p = FindProfile(pid);
+    if (p && p->adJob == job) Ready(pid);  // else a newer change is on its way
+    then();
+  };
   WithEngineExt(p, kId, [=](ICoreWebView2BrowserExtension* x) {
     if (name.empty()) {
       if (x) x->Remove(Cb<ICoreWebView2BrowserExtensionRemoveCompletedHandler>([=](HRESULT) { Tidy(root, L""); done(); }).Get());
@@ -84,12 +105,13 @@ void SyncAdblock(Profile* p, std::function<void()> done, int patience) {
         if (!p || p->adJob != job) { done(); return; }  // the settings changed again meanwhile
         if (!ok) { Log(L"the ad blocker couldn't be unpacked"); done(); return; }
         p->adUntil = GetTickCount64() + 30000;
+        const ULONGLONG begun = GetTickCount64();
         WithProfile(p, [=](ICoreWebView2Profile* e) {
           ComPtr<ICoreWebView2Profile7> p7;
           if (!e || FAILED(e->QueryInterface(IID_PPV_ARGS(&p7))) ||
               FAILED(p7->AddBrowserExtension(dir.c_str(), Cb<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler>([=](HRESULT hr, ICoreWebView2BrowserExtension*) {
                 if (FAILED(hr)) { Log(L"the ad blocker wasn't accepted: 0x%08lx", (unsigned long)hr); RemoveTree(dir); }
-                else Tidy(root, name);
+                else { Tidy(root, name); Log(L"the ad blocker's rules went in, in %d ms", (int)(GetTickCount64() - begun)); }
                 if (Profile* p = FindProfile(pid)) p->adUntil = GetTickCount64() + 3000;
                 done();
               }).Get()))) done();
