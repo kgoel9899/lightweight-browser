@@ -60,7 +60,7 @@ export async function makeChrome(dir) {
     bookmark_bar: { show_on_all_tabs: true }, browser: { theme: { color_scheme: 1 } }, credentials_enable_service: true,
     performance_tuning: { tab_discarding: { exceptions_with_time: { 'music.example.com': '1' } } },
     partition: { per_host_zoom_levels: { x: { 'zoomed.localhost': { last_modified: '1', zoom_level: 1.2239010857415449 } } } },
-    profile: { content_settings: { exceptions: { geolocation: { 'http://localhost:8123,http://localhost:8123': { setting: 1 }, 'https://[*.]example.com,*': { setting: 1 } }, notifications: { 'https://news.example.com:443,*': { setting: 2 } } } } },
+    profile: { content_settings: { exceptions: { geolocation: { 'http://localhost:8123,http://localhost:8123': { setting: 1 }, 'https://[*.]example.com,*': { setting: 1 } }, notifications: { 'http://localhost:8123,*': { setting: 1 }, 'https://news.example.com:443,*': { setting: 2 } } } } },
   });
   mkdirSync(join(prof, 'Sessions'));
   put(join(prof, 'Sessions', 'Session_13370000000000000'), session([['http://localhost:8123/b.html?from-chrome', 'Open in Chrome'], ['https://example.com/second', 'Second one']]));

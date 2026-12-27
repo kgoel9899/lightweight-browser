@@ -18,7 +18,7 @@ export default async ({ chrome, local, seen }) => {
   await ui.key('ctrl+2', 2500);
   p = await attach(t => t.url.includes('from-chrome'));
   check('a tab that was open in Chrome opens when picked', !!p);
-  await soon('a site keeps the permission it had', () => p.eval('navigator.permissions.query({name:"geolocation"}).then(r=>r.state==="granted")'), () => p.eval('navigator.permissions.query({name:"geolocation"}).then(r=>r.state)'));
+  await soon('a site keeps the permission it had', () => p.eval('navigator.permissions.query({name:"notifications"}).then(r=>r.state==="granted")'), () => p.eval('navigator.permissions.query({name:"notifications"}).then(r=>r.state)'));
 
   // Zoom is remembered for each site, as in Chrome.
   const ratio = () => p.eval('devicePixelRatio');

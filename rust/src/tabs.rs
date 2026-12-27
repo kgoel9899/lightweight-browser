@@ -54,7 +54,8 @@ pub struct Tab {
     pub own: Cell<bool>,     // its view shows the browser's own pages, in an engine profile without extensions
     own_navigation: Cell<bool>,   // the next navigation was started by us, not by a page
     stack_navigation: Cell<bool>, // ... and moves through the back/forward list
-    navigation: Cell<u64>, // the engine's number for the newest one
+    pub navigation: Cell<u64>, // the engine's number for the newest one
+    pub going: RefCell<String>, // and where it's going
     typed_next: Cell<i64>,
     pub scroll: Cell<i64>,
     pub zoom: Cell<f64>,
@@ -95,6 +96,7 @@ impl Tab {
             own_navigation: Cell::default(),
             stack_navigation: Cell::default(),
             navigation: Cell::default(),
+            going: RefCell::default(),
             typed_next: Cell::default(),
             scroll: Cell::default(),
             zoom: Cell::new(1.0),
@@ -397,6 +399,7 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
                 return;
             }
             let _ = unsafe { a.NavigationId(t.navigation.as_ptr()) };
+            t.going.replace(url.clone());
             let redirected = get_bool(|p| unsafe { a.IsRedirected(p) });
             if !redirected && !t.stack_navigation.get() && !t.own_navigation.get() {
                 t.forward.borrow_mut().clear();

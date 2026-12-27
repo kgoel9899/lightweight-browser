@@ -56,8 +56,35 @@ fn tidy(root: &Path, keep: &str) {
     list_dir(root, true).iter().filter(|d| *d != keep).for_each(|d| remove_tree(&root.join(d)));
 }
 
+fn loading(profile: &str) -> Vec<Rc<Tab>> {
+    let mine = |t: &Rc<Tab>| t.has_page() && !t.own.get() && t.loading.get() && t.win().is_some_and(|w| !w.incognito && w.profile.id == profile);
+    app().tabs().into_iter().filter(mine).collect()
+}
+/// While the engine takes in the rules, it can lose a page that's on its way: the page then never arrives. So the rules
+/// wait until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page that was
+/// asked for meanwhile and still isn't there is asked for again.
+fn when_quiet(profile: String, tries: u32, f: impl FnOnce() + 'static) {
+    if tries == 0 || loading(&profile).is_empty() {
+        f();
+    } else {
+        later(250, move || when_quiet(profile, tries - 1, f));
+    }
+}
+fn rescue(profile: &str) {
+    for t in loading(profile) {
+        let n = t.navigation.get();
+        later(1500, move || {
+            let url = t.going.borrow().clone();
+            if let Some(web) = t.web().filter(|_| t.loading.get() && t.navigation.get() == n && url.starts_with("http")) {
+                log("asking for a page again");
+                let _ = unsafe { web.Navigate(&HSTRING::from(url)) };
+            }
+        });
+    }
+}
+
 /// Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
-pub fn sync(p: &Rc<Profile>, done: impl FnOnce() + 'static) {
+pub fn sync(p: &Rc<Profile>, patience: u32, done: impl FnOnce() + 'static) {
     let job = p.ad_job.get() + 1;
     p.ad_job.set(job);
     let (on, sites) = {
@@ -90,23 +117,27 @@ pub fn sync(p: &Rc<Profile>, done: impl FnOnce() + 'static) {
                     log("the ad blocker couldn't be unpacked");
                     remove_tree(&dir);
                 }
-                if !ok || q.ad_job.get() != job {
-                    return done(); // or the settings changed again meanwhile
-                }
-                with_profile(&q, move |engine| {
-                    let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
-                    let path = HSTRING::from(dir.as_os_str());
-                    let added = once!(ProfileAddBrowserExtensionCompletedHandler, |r, _| {
-                        match r {
-                            Ok(()) => tidy(&root, &name),
-                            Err(e) => {
-                                log(&format!("the ad blocker wasn't accepted: 0x{:08x}", e.code().0));
-                                remove_tree(&dir);
+                when_quiet(q.id.clone(), patience, move || {
+                    if !ok || q.ad_job.get() != job {
+                        return done(); // or the settings changed again meanwhile
+                    }
+                    with_profile(&q, move |engine| {
+                        let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
+                        let path = HSTRING::from(dir.as_os_str());
+                        let pid = q.id.clone();
+                        let added = once!(ProfileAddBrowserExtensionCompletedHandler, |r, _| {
+                            match r {
+                                Ok(()) => tidy(&root, &name),
+                                Err(e) => {
+                                    log(&format!("the ad blocker wasn't accepted: 0x{:08x}", e.code().0));
+                                    remove_tree(&dir);
+                                }
                             }
-                        }
-                        done();
+                            rescue(&pid);
+                            done();
+                        });
+                        let _ = unsafe { p7.AddBrowserExtension(&path, added) };
                     });
-                    let _ = unsafe { p7.AddBrowserExtension(&path, added) };
                 });
             });
         });
@@ -115,7 +146,7 @@ pub fn sync(p: &Rc<Profile>, done: impl FnOnce() + 'static) {
 /// After a change in the settings. A profile that hasn't been used yet gets it when it starts.
 pub fn sync_all() {
     let l = app().profiles.borrow().clone();
-    l.iter().filter(|p| p.synced.get()).for_each(|p| sync(p, || {}));
+    l.iter().filter(|p| p.synced.get()).for_each(|p| sync(p, 40, || {}));
 }
 
 /// Allows ads on a page's site, or blocks them there again, and loads the page again.
@@ -135,9 +166,9 @@ pub fn switch(t: &Rc<Tab>) {
     app().refresh();
     w.toast(&format!("Ads are {} on {site} now.", if allow { "allowed" } else { "blocked" }));
     let l = app().profiles.borrow().clone();
-    l.iter().filter(|p| p.synced.get() && p.id != w.profile.id).for_each(|p| sync(p, || {}));
+    l.iter().filter(|p| p.synced.get() && p.id != w.profile.id).for_each(|p| sync(p, 40, || {}));
     let t = t.clone();
-    sync(&w.profile, move || tabs::reload(&t, false));
+    sync(&w.profile, 4, move || tabs::reload(&t, false));
 }
 
 #[cfg(test)]

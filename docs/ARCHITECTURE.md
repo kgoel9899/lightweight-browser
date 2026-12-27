@@ -8,7 +8,7 @@ extension pop-ups (`shared/popup.js`), the installer and the tests.
 Pages are shown by **Microsoft Edge WebView2**, the Chromium engine that Windows 11 and up-to-date Windows 10
 already have. Compared with putting a copy of Chromium in the app (CEF, Electron):
 
-- nothing to download: the program is about 1.3 MB instead of 150 to 200 MB;
+- nothing to download: the program is about 2 MB instead of 150 to 200 MB;
 - Windows keeps it up to date, so security fixes arrive without a new version of Feather;
 - video and audio formats such as H.264 and AAC work, which free Chromium builds leave out;
 - the engine's files are shared in memory with other programs that use it.
@@ -32,6 +32,7 @@ smooth shapes, no framework. An empty tab is a drawing, not a web page, so it ne
 | extensions, `.crx` packages | `extensions.cpp`, `crx.cpp` | `extensions.rs`, `crx.rs` |
 | ad blocker | `adblock.cpp` | `adblock.rs` |
 | import from Chrome | `import.cpp` | `import.rs` |
+| passwords from Chrome | `passwords.cpp` | `passwords.rs` |
 | cookies that end with a session | `cookies.cpp` | `cookies.rs` |
 | settings, history, bookmarks | `store.cpp`, `json.cpp` | `store.rs` |
 | the browser's own pages | `pages.cpp` | `pages.rs` |
@@ -52,6 +53,14 @@ smooth shapes, no framework. An empty tab is a drawing, not a web page, so it ne
 
 The delays and the budget can be changed in Settings.
 
+## How it blocks ads
+
+`tools/adblock.py` turns EasyList and EasyPrivacy into about 12,000 rules in Chromium's own format
+(`declarativeNetRequest`) and merges their 62,000 plain domains into a few of them. Feather hands these to the engine
+once, as a built-in extension without any script. The engine then checks each request itself, so nothing runs in the
+pages and no request waits for Feather. Allowing ads on a site adds one more rule. The lists are as new as the version of
+Feather; run the tool again to refresh them.
+
 ## Rules that keep it stable and safe
 
 - Everything with a window or a page lives on one thread. Slow work (network, files, unpacking) runs on others and
@@ -63,6 +72,8 @@ The delays and the budget can be changed in Settings.
   can't open them, and only they can send the browser orders.
 - `.crx` files are checked before anything is unpacked: every signature must be valid, one must come from the
   extension's own key, and no file may land outside the extension's folder.
+- Passwords from Chrome's export are encrypted with the Windows account and read back only when the person presses the key in
+  the address bar. They go to the site they were saved for and nowhere else, and are never filled in by themselves.
 - In Rust, shared state is in `Cell` and `RefCell`, borrowed only for a moment and never across a call into Windows
   or the engine, because both can call straight back.
 
@@ -71,4 +82,5 @@ The delays and the budget can be changed in Settings.
 `%LOCALAPPDATA%\Feather` (Rust: `%LOCALAPPDATA%\Feather Rust`): `settings.json`, `profiles.json`, `session.json`,
 `feather.log` (errors only, no addresses), one folder per profile under `Profiles`, and the engine's own data under
 `Engine`. The Store package keeps the same files in its own folder, `%LOCALAPPDATA%\Packages\<name>\LocalState`.
-Passwords and cookies are in the engine's data, encrypted by Windows for the signed-in user.
+Passwords and cookies are in the engine's data, encrypted by Windows for the signed-in user. Passwords brought over from
+Chrome are in `Profiles\<profile>\passwords`, encrypted in the same way.

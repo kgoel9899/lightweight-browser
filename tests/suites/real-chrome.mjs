@@ -1,33 +1,44 @@
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ui, check, soon, attach, sleep } from '../lib/ui.mjs';
 import { chrome } from '../lib/compare.mjs';
-// The import, against files that the installed Google Chrome writes itself, while it's still running.
-const text = 'document.querySelector("main").innerText';
+// The import, against files that the installed Google Chrome writes itself.
+const text = '((document.querySelector("main")||{}).innerText||"")';
 export default async ({ local }) => {
   const dir = join(local, 'chrome'), prof = join(dir, 'Default');
-  rmSync(dir, { recursive: true, force: true }); mkdirSync(prof, { recursive: true });
-  writeFileSync(join(prof, 'Preferences'), JSON.stringify({ bookmark_bar: { show_on_all_tabs: true }, browser: { theme: { color_scheme: 1 }, show_home_button: true } }));
-  const c = spawn(chrome, ['--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=9333', '--remote-allow-origins=*', 'http://localhost:8123/a.html', 'https://example.com/'], { stdio: 'ignore' });
-  await sleep(6000);
-  // Zoom is changed in Chrome itself, so that it writes it its own way.
-  await ui.key('ctrl+plus', 1000);
-  let p = await attach(t => t.type === 'page' && !/^(chrome|devtools)/.test(t.url), 9333);
-  await p.send('Page.navigate', { url: 'http://localhost:8123/b.html?second-page' });
-  await sleep(14000);  // Chrome saves its settings every ten seconds
-  console.log('        ' + readdirSync(join(prof, 'Sessions')).join(' '), 'format', readdirSync(join(prof, 'Sessions')).filter(f => f.startsWith('Session_')).map(f => { try { return readFileSync(join(prof, 'Sessions', f)).readInt32LE(4); } catch (e) { return e.code; } }).join());
+  rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  const c = spawn(chrome, ['--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=9333', '--remote-allow-origins=*', 'http://localhost:8123/a.html', 'http://localhost:8123/b.html', 'chrome://settings/appearance'], { stdio: 'ignore' });
+  await sleep(5000);
+  // Changed on Chrome's settings page, through the calls that page makes itself.
+  let p = await attach(t => /^chrome:\/\/settings/.test(t.url), 9333);
+  const set = { 'browser.show_home_button': true, 'homepage_is_newtabpage': false, homepage: 'https://example.com/home', 'bookmark_bar.show_on_all_tabs': true, 'search.suggest_enabled': false,
+    'session.restore_on_startup': 4, 'session.startup_urls': ['https://example.com/start'], 'browser.theme.color_scheme2': 1, 'browser.theme.color_scheme': 1 };
+  console.log('        ' + await p.eval(`(async()=>{const o={};for(const[k,v]of Object.entries(${JSON.stringify(set)}))o[k]=await new Promise(r=>chrome.settingsPrivate.setPref(k,v,'',ok=>r(chrome.runtime.lastError?.message||ok)));return JSON.stringify(o)})()`));
+  await p.eval('chrome.send("setDefaultSearchEngine",[2,0,false])').catch(e => console.log(e.message));
+  p = await attach(t => t.url.endsWith('/a.html') && t.type === 'page', 9333);
+  await p.send('Page.navigate', { url: 'http://localhost:8123/b.html?second-page' }); await p.send('Page.bringToFront'); await sleep(1500);
+  await ui.key('ctrl+plus', 500);
+  await sleep(12500);  // Chrome saves its settings every ten seconds
+  for (const f of ['Preferences', 'Secure Preferences']) {
+    const j = JSON.parse(readFileSync(join(prof, f), 'utf8'));
+    console.log('        ' + f + ': ' + JSON.stringify({ theme: j.browser?.theme, home: j.homepage, start: j.session, dse: j.default_search_provider_data && Object.keys(j.default_search_provider_data), url: j.default_search_provider_data?.template_url_data?.url, zoom: j.partition?.per_host_zoom_levels, tuning: j.performance_tuning }));
+  }
   await ui.front(); await sleep(500);
   await ui.go('feather://import', 2000);
   p = await attach(t => t.url.endsWith('/import'));
-  await soon('Chrome\'s settings and tabs are found while it runs', async () => /light theme/i.test(await p.eval(text)) && /2 tabs/.test(await p.eval(text)), () => p.eval(text));
-  console.log('        ' + (await p.eval(text)).replace(/\s+/g, ' '));
+  await soon('while Chrome runs, the page asks to close it for the open tabs', async () => /Chrome is running/.test(await p.eval(text)), () => p.eval(text));
+  await ui.shot('real-chrome-running');
+  execFileSync('taskkill', ['/PID', String(c.pid)], { stdio: 'ignore' });  // like pressing its X
+  await sleep(4000); await ui.front();
+  await p.eval('[...document.querySelectorAll("button")].find(b=>b.textContent==="Check again").click()'); await sleep(1500);
+  p = await attach(t => t.url.endsWith('/import'));
+  await soon('once it\'s closed, they\'re found', async () => /[23] tabs/.test(await p.eval(text)), () => p.eval(text));
+  await ui.shot('real-chrome');
   await p.eval('[...document.querySelectorAll("button")].find(b=>b.textContent==="Import").click()');
-  await soon('they come over', async () => /2 tabs added/.test(await p.eval(text)), () => p.eval(text), 30000);
+  await soon('everything comes over', async () => /[23] tabs added/.test(await p.eval(text)), () => p.eval(text), 30000);
   await sleep(500); await ui.shot('real-chrome-done');
   const s = JSON.parse(readFileSync(join(local, 'settings.json'), 'utf8'));
-  check('the theme, home button and bookmarks bar are Chrome\'s', s.theme === 1 && s.homeButton && s.bookmarksBar, s);
-  const z = join(local, 'Profiles/Default/zoom.json');
-  console.log('        zoom: ' + (existsSync(z) ? readFileSync(z, 'utf8').replace(/\s+/g, ' ') : 'none'));
-  execFileSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' });
+  check('home page, home button, bookmarks bar, theme and start pages are Chrome\'s', s.home === 'https://example.com/home' && s.homeButton && s.bookmarksBar && !s.suggest && s.theme === 1 && !s.restore && s.startPages[0] === 'https://example.com/start', s);
+  check('so is the zoom', JSON.parse(readFileSync(join(local, 'Profiles/Default/zoom.json'), 'utf8')).localhost === 1.1);
 };

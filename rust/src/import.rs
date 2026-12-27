@@ -88,6 +88,9 @@ struct Settings {
     permissions: Vec<(i32, String, bool)>,
 }
 
+fn count(n: usize, what: &str) -> String {
+    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
+}
 fn search_url(u: &str) -> Option<String> {
     let u = u.replace("{google:baseURL}", "https://www.google.com/").replace("{searchTerms}", "%s");
     let mut out = String::new();
@@ -122,7 +125,7 @@ fn find_settings(profile: &Path) -> Settings {
         r.say.push(match (start, pages.len()) {
             (1, _) => "last time’s tabs at the start".into(),
             (_, 0) => "a new tab at the start".into(),
-            (_, n) => format!("{n} pages opened at the start"),
+            (_, n) => format!("{} opened at the start", count(n, "page")),
         });
         r.set.insert("restore".into(), (start == 1).into());
         r.set.insert("startPages".into(), pages.into());
@@ -174,7 +177,7 @@ fn find_settings(profile: &Path) -> Settings {
         }
     }
     if !r.zooms.is_empty() {
-        r.say.push(format!("zoom on {} sites", r.zooms.len()));
+        r.say.push(format!("zoom on {}", count(r.zooms.len(), "site")));
     }
     let kinds = [
         ("notifications", COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS),
@@ -196,7 +199,7 @@ fn find_settings(profile: &Path) -> Settings {
         }
     }
     if !r.permissions.is_empty() {
-        r.say.push(format!("{} site permissions", r.permissions.len()));
+        r.say.push(count(r.permissions.len(), "site permission"));
     }
     r
 }
@@ -280,11 +283,18 @@ fn parse_tabs(d: &[u8]) -> Option<Vec<NavEntry>> {
     let showing = l.into_iter().filter_map(|mut t| t.pages.remove(&t.at).or_else(|| t.pages.pop_last().map(|p| p.1)));
     Some(showing.filter(|e| e.url.starts_with("http")).take(200).collect())
 }
-fn read_tabs(profile: &Path) -> Vec<NavEntry> {
+/// None while Chrome runs: it lets nobody else read the file then, and the older ones aren't what's open now.
+fn read_tabs(profile: &Path) -> Option<Vec<NavEntry>> {
     let dir = profile.join("Sessions");
     let mut files: Vec<_> = list_dir(&dir, false).into_iter().filter(|f| f.starts_with("Session_")).collect();
     files.sort(); // the name holds the time
-    files.iter().rev().filter_map(|f| parse_tabs(&std::fs::read(dir.join(f)).ok()?)).find(|l| !l.is_empty()).unwrap_or_default()
+    for f in files.iter().rev() {
+        let l = parse_tabs(&std::fs::read(dir.join(f)).ok()?).unwrap_or_default();
+        if !l.is_empty() {
+            return Some(l);
+        }
+    }
+    Some(vec![])
 }
 
 /// What an extension has saved, such as its options. The engine keeps it in the same way under the same id, so it can be
@@ -320,7 +330,7 @@ pub fn scan(root: &Path) -> Value {
         let links: usize = marks["roots"].as_object().into_iter().flatten().map(|(_, v)| count_links(v)).sum();
         let exts: Vec<Value> = find_extensions(&dir).into_iter().map(|f| json!({"id": f.id, "name": f.name, "version": f.version, "problem": f.problem, "enabled": f.enabled})).collect();
         let name = state["profile"]["info_cache"][&d]["name"].as_str().unwrap_or(&d);
-        out.push(json!({"dir": d, "name": name, "bookmarks": links, "history": dir.join("History").exists(), "settings": find_settings(&dir).say, "tabs": read_tabs(&dir).len(), "extensions": exts}));
+        out.push(json!({"dir": d, "name": name, "bookmarks": links, "history": dir.join("History").exists(), "settings": find_settings(&dir).say, "tabs": read_tabs(&dir).map_or(-1, |l| l.len() as i64), "extensions": exts}));
     }
     Value::Array(out)
 }
@@ -411,7 +421,7 @@ pub fn run(p: &Rc<Profile>, what: &Value, done: impl FnOnce(Value) + 'static) {
             for f in exts.iter().filter(|f| !engine.is_empty() && !had.contains(&f.id)) {
                 copy_extension_data(&dir, Path::new(&engine), &f.id);
             }
-            (marks, rows, exts, if want_settings { find_settings(&dir) } else { Settings::default() }, if want_tabs { read_tabs(&dir) } else { vec![] })
+            (marks, rows, exts, if want_settings { find_settings(&dir) } else { Settings::default() }, if want_tabs { read_tabs(&dir).unwrap_or_default() } else { vec![] })
         };
         background(read, move |(marks, rows, exts, settings, tabs)| {
             let Some(p) = app().profile(&pid) else { return };

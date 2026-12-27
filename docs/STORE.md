@@ -50,7 +50,8 @@ package.
 >
 > - Tabs that you can drag, pin, mute and pull out into a window
 > - The keyboard shortcuts you already know
-> - Extensions from the Chrome Web Store, and import of the bookmarks, history and extensions that you have in Chrome
+> - Extensions from the Chrome Web Store, and import of the bookmarks, history, settings, open tabs and extensions that you have in Chrome
+> - A built-in ad and tracker blocker, with a switch for each site
 > - Profiles, incognito windows, bookmarks, history, downloads, find, print and full screen
 > - A light and a dark theme
 > - No ads, no account and no tracking by Feather
@@ -70,7 +71,7 @@ incognito windows
 **Why `runFullTrust` is needed**
 
 > Feather is an ordinary Win32 desktop program in an MSIX package. It draws its own windows and shows web pages with the
-> WebView2 Runtime, which needs a full-trust process. With the person's consent it reads bookmarks and extensions from
+> WebView2 Runtime, which needs a full-trust process. With the person's consent it reads bookmarks, settings and extensions from
 > Chrome's folder to import them. It installs no drivers or services and doesn't ask for administrator rights.
 
 **Notes for certification**

@@ -40,6 +40,7 @@ struct Tab {
   bool stackNavigation = false; // ... and moves through the saved back/forward list
   bool checked = false;         // `dirty`, `scrollY` and the back list are up to date
   UINT64 navigation = 0;        // the engine's number for the newest one
+  std::wstring going;           // and where it's going
   int typedNext = 0;
   int scrollY = 0;
   double zoom = 1;
@@ -296,7 +297,7 @@ void WithEngineExt(Profile* p, const std::wstring& id, std::function<void(ICoreW
 // adblock.cpp
 bool AdsAllowed(const std::wstring& url);                 // by the person, on this page's site
 void SwitchAds(Tab* t);
-void SyncAdblock(Profile* p, std::function<void()> done);
+void SyncAdblock(Profile* p, std::function<void()> done, int patience = 40);
 void SyncAdblock();                                       // after a change in the settings
 
 // passwords.cpp

@@ -451,7 +451,7 @@ pub fn sync_profile(p: &Rc<Profile>) {
         let Some(e) = &engine else { return };
         apply_to(e);
         if let Some(p) = app().profile(&pid) {
-            crate::adblock::sync(&p, || {});
+            crate::adblock::sync(&p, 40, || {});
         }
         engine_list(engine, move |p7, l| {
             let (Some(p7), Some(p)) = (p7, app().profile(&pid)) else { return };

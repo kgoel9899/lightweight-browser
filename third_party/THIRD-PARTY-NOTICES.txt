@@ -74,3 +74,16 @@ GCC runtime libraries (C++ version)
 libgcc and libstdc++ are used under the GNU GPL version 3 with the GCC Runtime Library Exception 3.1, which
 allows programs built with GCC to be distributed under any terms. MinGW-w64 runtime parts are in the public
 domain or under permissive licences; see https://www.mingw-w64.org.
+
+
+================================================================================
+EasyList and EasyPrivacy
+================================================================================
+
+The ad blocker's rules (shared/adblock.zip) are made from EasyList and EasyPrivacy by tools/adblock.py, which turns
+their lines into Chromium's rule format, merges plain domains and leaves out what the engine has nothing like.
+
+The EasyList authors (https://easylist.to/) offer both lists under the GNU General Public License, version 3 or later, or
+the Creative Commons Attribution-ShareAlike 3.0 Unported licence or later. Feather uses them under the second one:
+https://creativecommons.org/licenses/by-sa/3.0/
+shared/adblock.zip is available under that same licence.

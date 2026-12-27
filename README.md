@@ -7,7 +7,7 @@ background. It comes in two versions that do the same: one in C++ and one in Rus
 
 Feather draws its own window, tabs, address bar and new tab page in plain Win32 code. Web pages are shown by
 Microsoft Edge WebView2, the Chromium engine that Windows already has and keeps up to date. So pages behave as they do
-in Chrome, and the whole installer is under 1 MB.
+in Chrome, and the whole installer is about 1.4 MB.
 
 ## Memory
 
@@ -30,7 +30,8 @@ start and run pages at about the same speed.
 - Tabs that you can drag, pin, mute and pull out into a window, and that come back after a restart
 - [Chrome's shortcuts](docs/SHORTCUTS.md), and an address bar with suggestions and completion
 - Extensions: import the ones you have in Chrome, or press **Add to Feather** on a Chrome Web Store page
-- Import of bookmarks and history from Chrome
+- Import from Chrome: bookmarks, history, settings, site permissions, zoom, open tabs, extensions with what they've saved,
+  and passwords through Chrome's own export file
 - Profiles, incognito windows, bookmarks, history, downloads, find, print, zoom, full screen, developer tools
 - Saved passwords and signing in to websites
 - An ad and tracker blocker, with a shield in the address bar to switch it off for one site
@@ -45,8 +46,9 @@ start and run pages at about the same speed.
 
 - **Sync with a Google account.** Google keeps that for Chrome. Websites, Google's included, keep you signed in, but
   Google sometimes refuses sign-in in browsers built on another company's engine.
-- **Bring over Chrome's passwords and cookies.** Chrome locks them to itself. You sign in to each site once more, and
-  Feather can save the password then.
+- **Bring over Chrome's cookies, sign-ins and cards.** Chrome locks them to itself, so you sign in to each site once more.
+  Saved addresses, themes, tab groups and search shortcuts stay behind too.
+- Block ads in incognito windows: the engine runs no extensions there.
 - Notifications from websites that are closed, page translation, and casting to a TV.
 - Extensions in the old format (Manifest V2), which Chrome has dropped too, and starting an extension that has no
   pop-up from its toolbar button.

@@ -220,6 +220,7 @@ static void Wire(Tab* t) {
           return;
         }
         a->get_NavigationId(&t->navigation);
+        t->going = url;
         BOOL redirected = FALSE;
         a->get_IsRedirected(&redirected);
         if (!redirected && !t->stackNavigation && !t->ownNavigation) t->forward.clear();

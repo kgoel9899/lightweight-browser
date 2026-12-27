@@ -88,6 +88,8 @@ struct Prefs {
   }
 };
 
+static std::wstring Count(size_t n, const wchar_t* what) { return Fmt(L"%d %s%s", (int)n, what, n == 1 ? L"" : L"s"); }
+
 static std::wstring SearchUrl(std::wstring u) {
   u = Replace(Replace(u, L"{google:baseURL}", L"https://www.google.com/"), L"{searchTerms}", L"%s");
   for (size_t i; (i = u.find(L'{')) != std::wstring::npos;) {  // Chrome's own extras, such as {google:RLZ}
@@ -118,7 +120,7 @@ static Json FindSettings(const std::wstring& prof) {
     set.Set(L"restore", start.Int() == 1);
     Json pages = Json::Arr();
     if (start.Int() == 4) for (auto& u : p.At({L"session", L"startup_urls"}).a) if (Starts(u.Str(), L"http")) pages.Push(u);
-    say.Push(start.Int() == 1 ? L"last time\x2019s tabs at the start" : pages.a.empty() ? L"a new tab at the start" : Fmt(L"%d pages opened at the start", (int)pages.a.size()));
+    say.Push(start.Int() == 1 ? L"last time\x2019s tabs at the start" : pages.a.empty() ? L"a new tab at the start" : Count(pages.a.size(), L"page") + L" opened at the start");
     set.Set(L"startPages", pages);
   }
   const std::wstring home = p.At({L"homepage"}).Str();
@@ -152,7 +154,7 @@ static Json FindSettings(const std::wstring& prof) {
       double z = std::pow(1.2, kv.second.type == Json::Number ? kv.second.Num() : kv.second[L"zoom_level"].Num());
       if (!kv.first.empty() && z >= .25 && z <= 5 && std::fabs(z - 1) > .005) zooms.Set(Lower(kv.first), std::round(z * 100) / 100);
     }
-  if (!zooms.o.empty()) { say.Push(Fmt(L"zoom on %d sites", (int)zooms.o.size())); out.Set(L"zooms", zooms); }
+  if (!zooms.o.empty()) { say.Push(L"zoom on " + Count(zooms.o.size(), L"site")); out.Set(L"zooms", zooms); }
 
   static const struct { const wchar_t* name; COREWEBVIEW2_PERMISSION_KIND kind; } kinds[] = {
       {L"notifications", COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS}, {L"geolocation", COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION},
@@ -170,7 +172,7 @@ static Json FindSettings(const std::wstring& prof) {
       j.Push((int)k.kind); j.Push(site); j.Push(v == 1);
       perms.Push(j);
     }
-  if (!perms.a.empty()) say.Push(Fmt(L"%d site permissions", (int)perms.a.size()));
+  if (!perms.a.empty()) say.Push(Count(perms.a.size(), L"site permission"));
   out.Set(L"permissions", perms);
   out.Set(L"set", set);
   out.Set(L"say", say);
@@ -200,14 +202,18 @@ static void ApplySettings(Profile* p, const Json& f) {
 // ---------------------------------------------------------------- open tabs
 
 // Chrome writes its open tabs as a list of changes: a size, a kind and its data. Playing them back gives the tabs.
-static std::vector<NavEntry> ReadTabs(const std::wstring& prof) {
+static std::vector<NavEntry> ReadTabs(const std::wstring& prof, bool* busy = nullptr) {
   std::wstring dir = Join(prof, L"Sessions");
   auto files = ListDir(dir, false);
   files.erase(std::remove_if(files.begin(), files.end(), [](const std::wstring& f) { return !Starts(f, L"Session_"); }), files.end());
   std::sort(files.rbegin(), files.rend());  // the name holds the time
   for (auto& f : files) {
     std::string d;
-    if (!ReadAll(Join(dir, f), d) || d.size() < 8 || d.compare(0, 4, "SNSS")) continue;
+    if (!ReadAll(Join(dir, f), d)) {  // Chrome lets nobody else read it while it runs, and the older ones aren't what's open now
+      if (busy) *busy = true;
+      return {};
+    }
+    if (d.size() < 8 || d.compare(0, 4, "SNSS")) continue;
     auto num = [&](size_t at) { int v = 0; if (at + 4 <= d.size()) memcpy(&v, &d[at], 4); return v; };
     if (num(4) != 1 && num(4) != 3) continue;  // the other versions are encrypted
     struct T { std::map<int, NavEntry> pages; int at = -1, window = 0, order = 0; };
@@ -277,7 +283,9 @@ Json ScanChrome() {
     p.Set(L"bookmarks", n);
     p.Set(L"history", Exists(Join(prof, L"History")));
     p.Set(L"settings", FindSettings(prof)[L"say"]);
-    p.Set(L"tabs", (int)ReadTabs(prof).size());
+    bool busy = false;
+    const int tabs = (int)ReadTabs(prof, &busy).size();
+    p.Set(L"tabs", busy ? -1 : tabs);
     Json ex = Json::Arr();
     for (auto& f : FindExtensions(prof)) {
       Json e = Json::Obj();

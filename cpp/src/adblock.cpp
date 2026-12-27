@@ -45,8 +45,31 @@ static bool Unpack(const std::wstring& to, const std::vector<std::wstring>& site
 
 static void Tidy(const std::wstring& root, const std::wstring& keep) { for (auto& d : ListDir(root, true)) if (d != keep) RemoveTree(Join(root, d)); }
 
+static void Later(int ms, std::function<void()> f) { Background([=] { Sleep(ms); Post(f); }); }
+static std::vector<Tab*> Loading(const std::wstring& profile) {
+  std::vector<Tab*> v;
+  for (auto& w : g.windows) if (w->profile->id == profile && !w->incognito) for (auto& t : w->tabs) if (t->web && !t->own && t->loading) v.push_back(t.get());
+  return v;
+}
+// While the engine takes in the rules, it can lose a page that's on its way: the page then never arrives. So the rules wait
+// until nothing is loading, for ten seconds at most (one, when the person has just switched it), and a page that was asked for meanwhile and still isn't there is asked for again.
+static void WhenQuiet(const std::wstring& profile, std::function<void()> f, int tries) {
+  if (!tries || Loading(profile).empty()) f();
+  else Later(250, [=] { WhenQuiet(profile, f, tries - 1); });
+}
+static void Rescue(const std::wstring& profile) {
+  for (Tab* t : Loading(profile)) {
+    const int id = t->id;
+    const UINT64 n = t->navigation;
+    Later(1500, [id, n] {
+      Tab* t = TabById(id);
+      if (t && t->web && t->loading && t->navigation == n && Starts(t->going, L"http")) { Log(L"asking for a page again"); t->web->Navigate(t->going.c_str()); }
+    });
+  }
+}
+
 // Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
-void SyncAdblock(Profile* p, std::function<void()> done) {
+void SyncAdblock(Profile* p, std::function<void()> done, int patience) {
   const int job = ++p->adJob;
   const std::wstring pid = p->id, root = Join(p->dir, L"AdBlock"), name = g.set.adblock ? Copy() : L"", dir = Join(root, name);
   const auto sites = g.set.adsAllowed;
@@ -60,7 +83,7 @@ void SyncAdblock(Profile* p, std::function<void()> done) {
     Background([=] {
       bool ok = Unpack(dir, sites);
       if (!ok) RemoveTree(dir);
-      Post([=] {
+      Post([=] { WhenQuiet(pid, [=] {
         Profile* p = FindProfile(pid);
         if (!p || p->adJob != job) { done(); return; }  // the settings changed again meanwhile
         if (!ok) { Log(L"the ad blocker couldn't be unpacked"); done(); return; }
@@ -70,10 +93,11 @@ void SyncAdblock(Profile* p, std::function<void()> done) {
               FAILED(p7->AddBrowserExtension(dir.c_str(), Cb<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler>([=](HRESULT hr, ICoreWebView2BrowserExtension*) {
                 if (FAILED(hr)) { Log(L"the ad blocker wasn't accepted: 0x%08lx", (unsigned long)hr); RemoveTree(dir); }
                 else Tidy(root, name);
+                Rescue(pid);
                 done();
               }).Get()))) done();
         });
-      });
+      }, patience); });
     });
   });
 }
@@ -93,5 +117,5 @@ void SwitchAds(Tab* t) {
   Toast(t->win, (allow ? L"Ads are allowed on " : L"Ads are blocked on ") + site + L" now.");
   const int id = t->id;
   for (auto& p : g.profiles) if (p->synced && p.get() != t->win->profile) SyncAdblock(p.get(), [] {});
-  SyncAdblock(t->win->profile, [id] { if (Tab* t = TabById(id)) Reload(t, false); });
+  SyncAdblock(t->win->profile, [id] { if (Tab* t = TabById(id)) Reload(t, false); }, 4);
 }
