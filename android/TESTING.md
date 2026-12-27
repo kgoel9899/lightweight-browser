@@ -34,9 +34,8 @@ added up over all of the browser's processes, swapped-out memory included.
 
 ### What the numbers do and don't say
 
-- **A page you're looking at costs about the same in both.** The saving is that Feather keeps three pages where Chrome
-  keeps all of them, and that it runs them in one process. With one or two tabs open the difference is mostly Chrome's
-  own size.
+- **The saving comes from keeping three pages where Chrome keeps all of them, and from running them in one process.**
+  A single page should cost about the same in both, because it's the same engine. That wasn't measured by itself.
 - Two rounds on an emulator, not a real phone. Phones have other screens, graphics chips and amounts of memory. A phone
   that is short of memory closes Chrome's background pages by itself, and then the gap gets smaller.
 - Chrome 133 is what the emulator comes with. The one on a phone is newer.
