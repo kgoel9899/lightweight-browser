@@ -13,17 +13,15 @@ in Chrome, and the whole installer is about 1.4 MB.
 
 Task Manager's figure for ten real sites, on the same Windows PC ([how it was measured](docs/PERFORMANCE.md)):
 
-| | Feather | Chrome |
-|---|---|---|
-| One empty tab | 2 MB | 180 to 195 MB |
-| Ten tabs, just opened | 1.2 to 1.4 GB | 1.3 to 1.8 GB |
-| Ten tabs, three minutes later | **174 to 264 MB** | 833 to 1,523 MB |
+| | Feather | Brave | Chrome, Memory Saver on Maximum |
+|---|---|---|---|
+| Ten tabs, just opened | **640 to 651 MB** | 958 to 1,121 MB | 1,327 to 1,366 MB |
+| Ten tabs, three minutes later | **81 to 86 MB** | 595 to 681 MB | 879 to 1,111 MB |
 
-With Chrome's Memory Saver on its strongest setting, Chrome was at 879 to 1,111 MB after three minutes. Brave was at
-595 MB, and at 958 MB just after opening, which is less than Feather, because it blocks ads.
+An empty tab takes 2 MB, because it's a drawing and not a web page. Two things make the big difference: ads and trackers are
+blocked, and tabs in the background go to sleep. With ads allowed, ten tabs that were just opened cost as much as in Chrome.
 
-The big difference comes from putting background tabs to sleep. A tab you're looking at costs about the same in both, and the two
-start and run pages at about the same speed.
+![The same page with the ad blocker off and on](docs/images/ad-blocker.png)
 
 ## What it does
 

@@ -35,22 +35,26 @@ The two versions use the same amount: what's left is the engine and the pages.
 - An empty tab is 2 MB because Feather draws it itself and hasn't started the engine yet. The first real page adds
   the engine, about 75 MB for a simple page.
 
-### Against Chrome's Memory Saver and against Brave
+### With the ad blocker, and against Chrome's Memory Saver and Brave
 
-The same ten sites on 27 December 2026, with Chrome's Memory Saver on and set to *Maximum*, and Brave 1.101 (Chromium
-159) as it comes. `tests/compare-saver.mjs` repeats it.
+The figures above are from before Feather had an ad blocker. These are with it, on 27 December 2026: the same ten sites, Chrome
+159 with its Memory Saver on and set to *Maximum*, and Brave 1.101 (Chromium 159) as it comes. `tests/compare-saver.mjs`
+repeats it and checks that every page is there.
 
 | | 10 tabs opened | 3 minutes later |
 |---|---|---|
-| Feather (C++) | 1,304 and 1,345 MB | **213 and 248 MB** |
-| Chrome, Memory Saver on Maximum | 1,366 and 1,329 MB | 1,111 and 879 MB |
-| Brave (one round) | **958 MB** | 595 MB |
+| Feather, ads blocked (3 rounds) | **640 to 651 MB** | **81 to 86 MB** |
+| Feather, its very first start | 674 MB | 153 MB |
+| Feather, ads allowed (4 rounds) | 1,304 to 1,476 MB | 190 to 248 MB |
+| Brave (3 rounds) | 958 to 1,121 MB | 595 to 681 MB |
+| Chrome, Memory Saver on Maximum (4 rounds) | 1,327 to 1,366 MB | 879 to 1,111 MB |
 
-- Even on Maximum, Chrome had unloaded nothing after three minutes. Google only says that tabs become inactive "after a
-  shorter period of time". Once that happens, the gap gets smaller. How much wasn't measured.
-- Feather with every background tab unloaded, as after 15 minutes, used 168 and 186 MB.
-- **Brave is lighter while pages are awake**, by 29% here. It blocks ads and trackers itself, so pages load less.
-  Feather doesn't. An ad blocker such as uBlock Origin Lite can be added to it, but that wasn't measured.
+- **Ads are half of it.** Every advertiser's frame gets a process of its own. With ads blocked, Feather ran 13 page processes
+  for the ten sites, and 47 without.
+- Even on Maximum, Chrome had unloaded little or nothing after three minutes. Google only says that tabs become inactive "after
+  a shorter period of time". Once that happens, the gap gets smaller. How much wasn't measured.
+- Reddit showed the test machine only a short notice, and YouTube its frame, in every browser.
+- All rounds are of the C++ version. The Rust version gives the engine the same rules.
 
 ## Speed
 
