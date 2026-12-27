@@ -15,11 +15,11 @@ and every text to paste.
 
 ## Today: send the link or the installer
 
-The installers are on the [release page](https://github.com/kgoel9899/lightweight-browser/releases/latest). While this repository is private, only people you've added to it
+The installers are on the [download page](../downloads/README.md). While this repository is private, only people you've added to it
 can open that page, so send the others the file itself.
 
 Your friend opens `Feather-Setup-1.0.0.exe`, clicks **More info**, then **Run anyway**. That happens once. Send
-the file in a way that shows it's from you. The release page lists the checksums, so that they can tell it's the same file:
+the file in a way that shows it's from you. The download page lists the checksums, so that they can tell it's the same file:
 
 ```powershell
 Get-FileHash .\Feather-Setup-1.0.0.exe

@@ -2,7 +2,7 @@ name: Build and test on Windows
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'licenses/**', 'android/**', '.github/workflows/android.yml']
+    paths-ignore: ['**.md', 'docs/**', 'downloads/**', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:   # the slow comparisons, only when asked for
     inputs:
       what:
