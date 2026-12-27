@@ -230,7 +230,7 @@ void Window::AvatarMenu(POINT at) {
   Window* w = this;
   if (!incognito) {
     m.Add(L"Sign in to Google\x2026", [w] { NewTab(w, L"https://accounts.google.com/", true, -1, w->active); });
-    m.Add(L"Saved passwords and autofill", [w] { OpenOwn(w, L"settings"); });
+    m.Add(L"Passwords", [w] { OpenOwn(w, L"passwords"); });
     m.Line();
   }
   for (auto& p : g.profiles) {
@@ -282,6 +282,12 @@ void Window::BookmarkFolderMenu(const Bookmark& f, POINT at) {
   FillFolder(m, f, hwnd, left);
   if (f.kids.empty()) m.Add(L"(empty)", [] {}, false);
   m.Run(hwnd, at);
+}
+
+void Window::PickMenu(const std::vector<std::pair<std::wstring, std::function<void()>>>& items, POINT at) {
+  Menu m;
+  for (auto& i : items) m.Add(Menu::Safe(i.first), i.second);
+  m.Run(hwnd, at, true);
 }
 
 void Window::HistoryMenu(bool back, POINT at) {

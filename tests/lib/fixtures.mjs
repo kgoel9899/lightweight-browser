@@ -14,6 +14,17 @@ export function makeExtension(root, name, manifest, files) {
   return { id, dir };
 }
 
+// Chrome's file of open tabs: "SNSS", a version, then changes, each a size, a kind and its data.
+function session(tabs) {
+  const int = n => { const b = Buffer.alloc(4); b.writeInt32LE(n); return b; };
+  const pad = b => Buffer.concat([b, Buffer.alloc(-b.length & 3)]);
+  const change = (kind, ...data) => { const d = Buffer.concat(data), h = Buffer.alloc(3); h.writeUInt16LE(d.length + 1); h[2] = kind; return Buffer.concat([h, d]); };
+  const page = (tab, i, url, title) => { const d = Buffer.concat([int(tab), int(i), int(url.length), pad(Buffer.from(url)), int(title.length), pad(Buffer.from(title, 'utf16le'))]); return change(6, int(d.length), d); };
+  return Buffer.concat([Buffer.from('SNSS'), int(3), ...tabs.flatMap(([url, title], i) => [change(0, int(1), int(10 + i)), change(2, int(10 + i), int(i)),
+    page(10 + i, 0, 'https://example.com/before', 'Before'), page(10 + i, 1, url, title), change(7, int(10 + i), int(1))]),
+    change(0, int(1), int(99)), page(99, 0, 'https://example.com/closed', 'Closed'), change(16, int(99), int(0), int(0), int(0))]);
+}
+
 export async function makeChrome(dir) {
   const prof = join(dir, 'Default');
   mkdirSync(prof, { recursive: true });
@@ -45,7 +56,15 @@ export async function makeChrome(dir) {
     'rules.json': [{ id: 1, priority: 1, action: { type: 'block' }, condition: { urlFilter: 'blocked.js' } }],
   });
   const off = makeExtension(root, 'Switched off', { content_scripts: [{ matches: ['http://localhost/*'], js: ['c.js'] }] }, { 'c.js': "document.documentElement.dataset.off='yes'" });
-  put(join(prof, 'Preferences'), {});
-  put(join(prof, 'Secure Preferences'), { extensions: { settings: { [helper.id]: { location: 1, state: 1, path: helper.id + '/1.2.0_0' }, [off.id]: { location: 1, disable_reasons: [1], path: off.id + '/1.2.0_0' } } } });
+  put(join(prof, 'Preferences'), {
+    bookmark_bar: { show_on_all_tabs: true }, browser: { theme: { color_scheme: 1 } }, credentials_enable_service: true,
+    performance_tuning: { tab_discarding: { exceptions_with_time: { 'music.example.com': '1' } } },
+    partition: { per_host_zoom_levels: { x: { 'zoomed.localhost': { last_modified: '1', zoom_level: 1.2239010857415449 } } } },
+    profile: { content_settings: { exceptions: { geolocation: { 'http://localhost:8123,http://localhost:8123': { setting: 1 }, 'https://[*.]example.com,*': { setting: 1 } }, notifications: { 'https://news.example.com:443,*': { setting: 2 } } } } },
+  });
+  mkdirSync(join(prof, 'Sessions'));
+  put(join(prof, 'Sessions', 'Session_13370000000000000'), session([['http://localhost:8123/b.html?from-chrome', 'Open in Chrome'], ['https://example.com/second', 'Second one']]));
+  put(join(prof, 'Secure Preferences'), { homepage: 'https://home.example.com/', homepage_is_newtabpage: false,
+    default_search_provider_data: { template_url_data: { short_name: 'DuckDuckGo', keyword: 'duckduckgo.com', url: 'https://duckduckgo.com/?q={searchTerms}' } }, extensions: { settings: { [helper.id]: { location: 1, state: 1, path: helper.id + '/1.2.0_0' }, [off.id]: { location: 1, disable_reasons: [1], path: off.id + '/1.2.0_0' } } } });
   return { helper, off };
 }

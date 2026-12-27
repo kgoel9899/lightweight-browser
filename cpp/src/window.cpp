@@ -62,7 +62,7 @@ static void Picture(HDC dc, HBITMAP b, int x, int y, int size, BYTE alpha = 255)
 }
 
 // Icons drawn as strokes on a 16x16 grid, so they're sharp at any scaling and need no icon font.
-enum Ic { IcBack, IcForward, IcReload, IcStop, IcHome, IcStar, IcStarFull, IcShield, IcShieldOff, IcPuzzle, IcDots, IcPlus, IcClose, IcMin, IcMax, IcRestore, IcSound, IcMute, IcSearch, IcLock, IcWarn, IcPage, IcGhost, IcMoon, IcFolder, IcMore, IcFeather, IcClock };
+enum Ic { IcBack, IcForward, IcReload, IcStop, IcHome, IcStar, IcStarFull, IcKey, IcShield, IcShieldOff, IcPuzzle, IcDots, IcPlus, IcClose, IcMin, IcMax, IcRestore, IcSound, IcMute, IcSearch, IcLock, IcWarn, IcPage, IcGhost, IcMoon, IcFolder, IcMore, IcFeather, IcClock };
 static void Icon(Graphics& gr, Ic ic, RECT r, float size, COLORREF c, float w = 1.5f) {
   float k = size / 16.f, x = (r.left + r.right) / 2.f - size / 2, y = (r.top + r.bottom) / 2.f - size / 2;
   Pen p(C(c), w * k);
@@ -88,6 +88,7 @@ static void Icon(Graphics& gr, Ic ic, RECT r, float size, COLORREF c, float w = 
     case IcStar: case IcStarFull:
       Poly({{8, 1.6f}, {9.9f, 5.8f}, {14.4f, 6.2f}, {11, 9.2f}, {12, 13.7f}, {8, 11.3f}, {4, 13.7f}, {5, 9.2f}, {1.6f, 6.2f}, {6.1f, 5.8f}}, ic == IcStarFull);
       break;
+    case IcKey: gr.DrawEllipse(&p, x + 1.8f * k, y + 5 * k, 6 * k, 6 * k); L(7.8f, 8, 14.2f, 8); L(14.2f, 8, 14.2f, 11); L(11.4f, 8, 11.4f, 10.4f); break;
     case IcShield: case IcShieldOff:
       Poly({{8, 1.6f}, {13.4f, 3.6f}, {13.4f, 8.2f}, {11.6f, 11.8f}, {8, 14.4f}, {4.4f, 11.8f}, {2.6f, 8.2f}, {2.6f, 3.6f}}, false);
       if (ic == IcShield) Poly({{5.6f, 7.8f}, {7.4f, 9.6f}, {10.6f, 6}}, false, false);
@@ -422,6 +423,13 @@ void Window::Paint(HDC dc) {
     Icon(gr, saved ? IcStarFull : IcStar, r, (float)S(16), saved ? th.accent : th.dim, 1.3f);
     hots.push_back({r, HStar, 0});
     px = r.left - S(4);
+    if (!incognito && HasLogin(profile, active->url)) {
+      RECT q = {px - S(28), r.top, px, r.bottom};
+      if (isHot(HKey)) Round(gr, q, (float)S(14), th.hover);
+      Icon(gr, IcKey, q, (float)S(16), th.accent, 1.4f);
+      hots.push_back({q, HKey, 0});
+      px = q.left - S(4);
+    }
     std::wstring id = incognito ? L"" : StoreId(active->url);
     if (!id.empty()) {
       bool have = profile->Ext(id) != nullptr;
@@ -604,6 +612,7 @@ void Window::UpdateTip(const Hot& h) {
     case HReload: s = active && active->loading ? L"Stop (Esc)" : L"Reload (Ctrl+R)"; break;
     case HHome: s = L"Home (Alt+Home)"; break;
     case HStar: s = L"Bookmark this page (Ctrl+D)"; break;
+    case HKey: s = L"Fill in your saved password"; break;
     case HShield: s = active && AdsAllowed(active->url) ? L"Ads are allowed on this site. Click to block them" : L"Blocking ads and trackers. Click to allow them on this site"; break;
     case HPuzzle: s = L"Extensions"; break;
     case HExt: if (h.i < (int)profile->exts.size()) s = profile->exts[h.i].name; break;
@@ -707,6 +716,7 @@ void Window::Click(const Hot& h, bool middle, bool ctrl, bool shift) {
     case HHome: open(g.set.home.empty() ? L"feather://newtab" : g.set.home); break;
     case HOmni: case HLock: FocusOmni(); break;
     case HStar: HandleKey(this, 'D', true, false, false, false); break;
+    case HKey: FillLogin(belowR); break;
     case HShield: if (t) SwitchAds(t); break;
     case HStore: if (t) {
       std::wstring id = StoreId(t->url);
@@ -979,7 +989,7 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       w->downAt = pt;
       SetCapture(h);
       if (k.h == HTab && k.i < (int)w->tabs.size()) { w->dragDX = pt.x - k.r.left; Activate(w, w->tabs[k.i].get()); }
-      else if (k.h != HOmni && k.h != HLock && k.h != HNtpLink && GetFocus() == w->edit && k.h != HNone && k.h < HExt && k.h != HStar && k.h != HShield) SetFocus(h);
+      else if (k.h != HOmni && k.h != HLock && k.h != HNtpLink && GetFocus() == w->edit && k.h != HNone && k.h < HExt && k.h != HStar && k.h != HKey && k.h != HShield) SetFocus(h);
       w->Redraw();
       return 0;
     }

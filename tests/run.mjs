@@ -45,7 +45,7 @@ await sleep(1200);
 await ui.front();
 for (const s of up ? suites : []) {
   console.log(s);
-  try { await (await import(`./suites/${s}.mjs`)).default({ chrome, start, ended: () => gone !== null }); }
+  try { await (await import(`./suites/${s}.mjs`)).default({ chrome, start, ended: () => gone !== null, local, seen: f => data + (process.platform === 'win32' || process.env.FEATHER_DATA ? '\\' : '/') + f }); }
   catch (e) { check(s + ' ran to the end', false, e.message); await ui.shot('error-' + s); }
 }
 check('still running at the end', gone === null, 'exit code ' + gone);

@@ -59,6 +59,8 @@ struct ExtInfo {
   HBITMAP bmp = nullptr;
 };
 
+struct Login { std::wstring origin, user; };  // the password itself stays in its file: see passwords.cpp
+
 struct Profile {
   std::wstring id, name, dir;
   int color = 0;
@@ -66,6 +68,9 @@ struct Profile {
   Bookmarks bookmarks;
   std::vector<ExtInfo> exts;
   std::map<std::wstring, HBITMAP> icons;  // site pictures by host
+  std::vector<Login> logins;
+  bool loginsRead = false;
+  Json zooms = Json::Obj();               // by site, as in Chrome
   int adJob = 0;                          // counts the ad blocker's changes: see adblock.cpp
   bool synced = false;                    // settings and extensions have been handed to the engine
   enum { Gone, Restoring, Ready } cookies = Gone;  // the session's cookies: see cookies.cpp
@@ -93,7 +98,7 @@ struct Suggestion {
 };
 
 enum Hit {
-  HNone, HTab, HTabClose, HTabSound, HNewTab, HMin, HMax, HClose, HBack, HForward, HReload, HHome, HOmni, HLock, HStar, HShield, HStore,
+  HNone, HTab, HTabClose, HTabSound, HNewTab, HMin, HMax, HClose, HBack, HForward, HReload, HHome, HOmni, HLock, HStar, HKey, HShield, HStore,
   HExt, HPuzzle, HMemory, HAvatar, HMenu, HBookmark, HBookmarkMore, HTile, HRetry, HNtpLink, HFindNext, HFindPrev, HFindClose
 };
 struct Hot { RECT r; Hit h; int i; };
@@ -186,6 +191,8 @@ struct Window {
   void BookmarkMenu(int id, POINT at);
   void BookmarkFolderMenu(const Bookmark& f, POINT at);
   void HistoryMenu(bool back, POINT at);
+  void PickMenu(const std::vector<std::pair<std::wstring, std::function<void()>>>& items, POINT at);
+  void FillLogin(POINT at);   // passwords.cpp
 };
 
 struct App {
@@ -215,12 +222,14 @@ Profile* FindProfile(const std::wstring& id);
 void SaveProfiles();
 void SaveSession();
 bool RestoreSession();
+void AddResting(Window* w, const std::vector<NavEntry>& v);  // tabs that load when they're picked
 
 // cookies.cpp: the cookies that end with a session, kept like last time's tabs
 bool LastPage(Tab* t);   // is it the only page its profile has open?
 void KeepCookies(Profile* p, ICoreWebView2* web, std::function<void()> then);
 void RestoreCookies(Tab* t, std::function<void()> then);
 void ForgetCookies(Profile* p);
+bool Crypt(std::string in, std::string& out, bool protect);  // for this Windows account, or back
 void KeepAllCookies();
 void KeepAllCookies(std::function<void()> then);
 void WithEngine(std::function<void()> f);
@@ -242,6 +251,7 @@ void GoForward(Tab* t);
 void Reload(Tab* t, bool hard);
 void ReopenClosed(Window* w);
 void ShowDownloads(Window* w);
+void ApplyZoom(Tab* t);                                   // what the person last used on this site
 void SleepTab(Tab* t);
 void FreeTab(Tab* t, bool force = false);
 Tab* TabById(int id);
@@ -261,6 +271,7 @@ std::wstring ToEngine(const std::wstring& url);           // feather://settings 
 std::wstring FromEngine(const std::wstring& url);
 std::string PageFor(const std::wstring& url, std::wstring& type);
 void PageMessage(Tab* t, const Json& m);
+void ChangeSettings(Json v);                              // takes over what `v` has, everywhere
 void OpenOwn(Window* w, const std::wstring& name);        // e.g. "settings"; reuses an open one
 
 // extensions.cpp
@@ -287,6 +298,13 @@ bool AdsAllowed(const std::wstring& url);                 // by the person, on t
 void SwitchAds(Tab* t);
 void SyncAdblock(Profile* p, std::function<void()> done);
 void SyncAdblock();                                       // after a change in the settings
+
+// passwords.cpp
+const std::vector<Login>& Logins(Profile* p);
+bool HasLogin(Profile* p, const std::wstring& url);
+int ImportPasswords(Profile* p, const std::wstring& file);
+void RemoveLogin(Profile* p, const std::wstring& origin, const std::wstring& user);
+void ClearLogins(Profile* p, double since);
 
 // import.cpp
 Json ScanChrome();

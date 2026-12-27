@@ -7,7 +7,7 @@
 
 static std::wstring File(Profile* p) { return Join(p->dir, L"session-cookies"); }
 
-static bool Crypt(std::string in, std::string& out, bool protect) {
+bool Crypt(std::string in, std::string& out, bool protect) {
   DATA_BLOB i = {(DWORD)in.size(), (BYTE*)in.data()}, o = {};
   if (!(protect ? CryptProtectData(&i, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &o)
                 : CryptUnprotectData(&i, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &o))) return false;

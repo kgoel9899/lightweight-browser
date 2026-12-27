@@ -22,7 +22,7 @@ std::wstring FromEngine(const std::wstring& u) {
 std::string PageFor(const std::wstring& url, std::wstring& type) {
   std::wstring h = UrlHost(url);
   type = L"text/html; charset=utf-8";
-  for (auto k : {L"settings", L"profiles", L"memory", L"extensions", L"import", L"bookmarks", L"history", L"clear", L"help"})
+  for (auto k : {L"settings", L"profiles", L"memory", L"extensions", L"import", L"passwords", L"bookmarks", L"history", L"clear", L"help"})
     if (h == k) return Asset(L"PAGES");  // one file holds all of them
   type = L"text/plain";
   return "";
@@ -146,6 +146,7 @@ static void Clear(int tab, Profile* p, const Json& m) {
     }
     if (s == L"cookies") { kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE; ForgetCookies(p); }
     if (s == L"cache") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE;
+    if (s == L"passwords") ClearLogins(p, from);
     if (s == L"passwords") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE;
     if (s == L"autofill") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL;
   }
@@ -159,6 +160,46 @@ static void Clear(int tab, Profile* p, const Json& m) {
                  : p2->ClearBrowsingData((COREWEBVIEW2_BROWSING_DATA_KINDS)kinds, done.Get());
     if (FAILED(hr)) Reply(tab, Msg(L"cleared"));
   });
+  AllWindows();
+}
+
+static std::wstring PickFile(HWND w, const wchar_t* filter, const wchar_t* title) {
+  wchar_t f[2048] = {};
+  OPENFILENAMEW o = {};
+  o.lStructSize = sizeof o;
+  o.hwndOwner = w;
+  o.lpstrFile = f;
+  o.nMaxFile = 2048;
+  o.lpstrFilter = filter;
+  o.lpstrTitle = title;
+  o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_DONTADDTORECENT;
+  return GetOpenFileNameW(&o) ? f : L"";
+}
+static std::wstring exported;  // Chrome's file of passwords, so that the page can offer to delete it
+static void SendLogins(int tab, Profile* p) {
+  Json j = Msg(L"logins"), a = Json::Arr();
+  for (auto& l : Logins(p)) { Json k = Json::Obj(); k.Set(L"origin", l.origin); k.Set(L"user", l.user); a.Push(k); }
+  j.Set(L"v", a);
+  Reply(tab, j);
+}
+
+void ChangeSettings(Json v) {
+  const int theme = g.set.theme, track = g.set.tracking;
+  const bool ads = g.set.adblock;
+  const auto allowed = g.set.adsAllowed;
+  if (Json* h = v.Find(L"home")) if (!Trim(h->s).empty()) { std::wstring u = FixUrl(h->s); if (!u.empty()) h->s = u; }
+  g.set.FromJson(v);
+  g.set.Save();
+  if (theme != g.set.theme || track != g.set.tracking) ApplyProfileSettings();
+  if (ads != g.set.adblock || allowed != g.set.adsAllowed) SyncAdblock();
+  for (auto& x : g.windows) {
+    x->Colors();
+    for (auto& k : x->tabs) {
+      ComPtr<ICoreWebView2Settings> s;
+      ComPtr<ICoreWebView2Settings4> s4;
+      if (k->web && SUCCEEDED(k->web->get_Settings(&s)) && SUCCEEDED(s.As(&s4))) s4->put_IsPasswordAutosaveEnabled(g.set.passwords && !x->incognito);
+    }
+  }
   AllWindows();
 }
 
@@ -185,26 +226,7 @@ void PageMessage(Tab* t, const Json& m) {
     Say(id, err.empty() ? name + L" was added." : err, !err.empty());
   };
   if (c == L"settings.get") SendSettings(id);
-  else if (c == L"settings.set") {
-    const int theme = g.set.theme, track = g.set.tracking;
-    const bool ads = g.set.adblock;
-    const auto allowed = g.set.adsAllowed;
-    Json v = m[L"v"];
-    if (Json* h = v.Find(L"home")) if (!Trim(h->s).empty()) { std::wstring u = FixUrl(h->s); if (!u.empty()) h->s = u; }
-    g.set.FromJson(v);
-    g.set.Save();
-    if (theme != g.set.theme || track != g.set.tracking) ApplyProfileSettings();
-    if (ads != g.set.adblock || allowed != g.set.adsAllowed) SyncAdblock();
-    for (auto& x : g.windows) {
-      x->Colors();
-      for (auto& k : x->tabs) {
-        ComPtr<ICoreWebView2Settings> s;
-        ComPtr<ICoreWebView2Settings4> s4;
-        if (k->web && SUCCEEDED(k->web->get_Settings(&s)) && SUCCEEDED(s.As(&s4))) s4->put_IsPasswordAutosaveEnabled(g.set.passwords && !x->incognito);
-      }
-    }
-    AllWindows();
-  }
+  else if (c == L"settings.set") ChangeSettings(m[L"v"]);
   else if (c == L"default") ShellExecuteW(w->hwnd, L"open", L"ms-settings:defaultapps", nullptr, nullptr, SW_SHOWNORMAL);
   else if (c == L"open") {
     std::wstring u = m[L"url"].Str(), s = UrlScheme(u);
@@ -234,7 +256,7 @@ void PageMessage(Tab* t, const Json& m) {
     std::vector<HWND> hs;
     for (auto& x : g.windows) if (x->profile == q) hs.push_back(x->hwnd);
     for (HWND h : hs) DestroyWindow(h);
-    std::wstring gone = Join(Join(Join(g.dataDir, L"Engine"), L"EBWebView"), q->id);
+    std::wstring gone = Join(Join(Join(g.dataDir, L"Engine"), L"EBWebView"), L"WV2Profile_" + Lower(q->id));
     WithProfile(q, [gone](ICoreWebView2Profile* e) {  // the engine deletes its own folder for the profile
       ComPtr<ICoreWebView2Profile8> p8;
       if (!e || FAILED(e->QueryInterface(IID_PPV_ARGS(&p8))) || FAILED(p8->Delete())) RemoveTree(gone);
@@ -283,16 +305,9 @@ void PageMessage(Tab* t, const Json& m) {
   else if (c == L"ext.options") { if (ExtInfo* e = p->Ext(m[L"id"].Str())) NewTab(w, L"chrome-extension://" + e->id + L"/" + e->options, true, -1, t); }
   else if (c == L"ext.folder") { std::wstring d = PickFolder(w->hwnd); if (!d.empty() && FindProfile(pid)) { Say(id, L"Adding\x2026", false); InstallFolder(p, d, false, after); } }
   else if (c == L"ext.file") {
-    wchar_t f[2048] = {};
-    OPENFILENAMEW o = {};
-    o.lStructSize = sizeof o;
-    o.hwndOwner = w->hwnd;
-    o.lpstrFile = f;
-    o.nMaxFile = 2048;
-    o.lpstrFilter = L"Chrome extensions (*.crx)\0*.crx\0";
-    o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+    std::wstring f = PickFile(w->hwnd, L"Chrome extensions (*.crx)\0*.crx\0", nullptr);
     std::string data;
-    if (GetOpenFileNameW(&o)) {
+    if (!f.empty() && FindProfile(pid)) {
       if (ReadAll(f, data)) { Say(id, L"Adding\x2026", false); InstallCrx(p, data, "", false, after); }
       else Say(id, L"That file can't be read.", true);
     }
@@ -301,6 +316,25 @@ void PageMessage(Tab* t, const Json& m) {
       if (Profile* p = FindProfile(pid)) SendExts(id, p);
       Say(id, !err.empty() ? err : n ? Fmt(L"%d updated.", n) : L"Everything is up to date.", !err.empty());
     });
+  else if (c == L"pw.get") SendLogins(id, p);
+  else if (c == L"pw.remove") { RemoveLogin(p, m[L"origin"].Str(), m[L"user"].Str()); SendLogins(id, p); AllWindows(); }
+  else if (c == L"pw.file") {
+    std::wstring f = PickFile(w->hwnd, L"Passwords from Chrome (*.csv)\0*.csv\0", L"Pick the file that Chrome saved your passwords to");
+    if (f.empty() || !FindProfile(pid)) return;
+    Json j = Msg(L"pw.done");
+    const int n = ImportPasswords(p, f);
+    j.Set(L"n", n);
+    exported = n < 0 ? L"" : f;
+    Reply(id, j);
+    SendLogins(id, p);
+    AllWindows();
+  }
+  else if (c == L"pw.delete") {
+    Json j = Msg(L"pw.deleted");
+    j.Set(L"ok", !exported.empty() && DeleteFileW(exported.c_str()));
+    exported.clear();
+    Reply(id, j);
+  }
   else if (c == L"import.scan") { Background([id] { Json v = ScanChrome(); Post([id, v] { Json j = Msg(L"chrome"); j.Set(L"v", v); Reply(id, j); }); }); }
   else if (c == L"import.run") ImportChrome(p, m, [id](Json r) { Json j = Msg(L"imported"); j.Set(L"v", r); Reply(id, j); });
 }

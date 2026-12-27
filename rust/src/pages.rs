@@ -270,7 +270,7 @@ fn remove_profile(q: &Rc<Profile>) {
     for w in a.windows().iter().filter(|w| w.profile.id == q.id) {
         let _ = unsafe { DestroyWindow(w.hwnd()) };
     }
-    let left_over = a.data_dir.join("Engine").join("EBWebView").join(&q.id);
+    let left_over = a.data_dir.join("Engine").join("EBWebView").join(format!("WV2Profile_{}", q.id.to_lowercase()));
     extensions::with_profile(q, move |e| {
         // The engine deletes its own folder for the profile.
         if e.and_then(|e| e.cast::<ICoreWebView2Profile8>().ok()).is_none_or(|e| unsafe { e.Delete() }.is_err()) {

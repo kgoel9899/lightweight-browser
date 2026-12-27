@@ -93,6 +93,7 @@ Profile* AddProfile(const std::wstring& id, const std::wstring& name, int color)
   p->history.Open(Join(p->dir, L"history.tsv"));
   p->bookmarks.Open(Join(p->dir, L"bookmarks.json"));
   p->LoadExts();
+  LoadJson(Join(p->dir, L"zoom.json"), p->zooms);
   g.profiles.push_back(std::move(p));
   return g.profiles.back().get();
 }
@@ -143,6 +144,25 @@ void SaveSession() {
   SaveJson(Join(g.dataDir, L"session.json"), a);
 }
 
+static Tab* Resting(Window* w, const std::wstring& url, const std::wstring& title) {
+  auto t = std::make_unique<Tab>();
+  t->id = g.nextTab++;
+  t->win = w;
+  t->url = url;
+  t->title = title;
+  t->state = url.empty() ? TabState::Empty : TabState::Freed;
+  t->hiddenSince = GetTickCount64();
+  if (HBITMAP b = w->profile->IconFor(url)) t->icon = (HBITMAP)CopyImage(b, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
+  w->tabs.push_back(std::move(t));
+  return w->tabs.back().get();
+}
+void AddResting(Window* w, const std::vector<NavEntry>& v) {
+  for (auto& e : v) Resting(w, e.url, e.title);
+  g.sessionDirty = true;
+  w->Layout();
+  w->Redraw(true);
+}
+
 bool RestoreSession() {
   Json a;
   if (!LoadJson(Join(g.dataDir, L"session.json"), a) || !a.IsArray() || a.a.empty()) return false;
@@ -162,17 +182,9 @@ bool RestoreSession() {
     int act = min(max(0, j[L"active"].Int()), (int)j[L"tabs"].a.size() - 1), i = 0;
     Tab* front = nullptr;
     for (auto& k : j[L"tabs"].a) {
-      auto t = std::make_unique<Tab>();
-      t->id = g.nextTab++;
-      t->win = w;
-      t->url = k[L"url"].Str();
-      t->title = k[L"title"].Str();
+      Tab* t = Resting(w, k[L"url"].Str(), k[L"title"].Str());
       t->pinned = k[L"pinned"].Truth();
-      t->state = t->url.empty() ? TabState::Empty : TabState::Freed;
-      t->hiddenSince = GetTickCount64();
-      if (HBITMAP b = p->IconFor(t->url)) t->icon = (HBITMAP)CopyImage(b, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
-      if (i++ == act) front = t.get();
-      w->tabs.push_back(std::move(t));
+      if (i++ == act) front = t;
     }
     Activate(w, front);
     any = true;
@@ -317,7 +329,8 @@ static void Open(const Args& a, bool first) {
   }
   bool fresh = !w;
   if (fresh) w = NewWindow(p, a.incognito);
-  if (a.urls.empty() && !restored && (fresh || !first)) NewTab(w, g.set.home.empty() ? L"" : g.set.home, true);
+  if (first && a.urls.empty() && !restored && !a.incognito && !g.set.startPages.empty()) for (auto& u : g.set.startPages) NewTab(w, u, w->tabs.empty());
+  else if (a.urls.empty() && !restored && (fresh || !first)) NewTab(w, g.set.home.empty() ? L"" : g.set.home, true);
   for (auto& u : a.urls) NewTab(w, u, true);
   if (!first) {
     if (IsIconic(w->hwnd)) ShowWindow(w->hwnd, SW_RESTORE);

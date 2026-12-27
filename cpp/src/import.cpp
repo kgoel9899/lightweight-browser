@@ -1,7 +1,8 @@
-// Brings bookmarks, history and extensions over from Google Chrome. Only reads Chrome's files, never changes them.
+// Brings bookmarks, history, settings, open tabs and extensions over from Google Chrome. Only reads Chrome's files, never changes them.
 #include "app.h"
 
 #include <algorithm>
+#include <cmath>
 
 static std::wstring ChromeDir() { return !g.chromeDir.empty() ? g.chromeDir : Join(LocalAppData(), L"Google\\Chrome\\User Data"); }
 
@@ -70,6 +71,188 @@ static std::vector<Found> FindExtensions(const std::wstring& prof) {
   return r;
 }
 
+// ---------------------------------------------------------------- settings
+
+// Chrome keeps some settings in one file and some in the other.
+struct Prefs {
+  Json sec, pref;
+  explicit Prefs(const std::wstring& prof) { LoadJson(Join(prof, L"Secure Preferences"), sec); LoadJson(Join(prof, L"Preferences"), pref); }
+  const Json& At(std::initializer_list<const wchar_t*> path) const {
+    const Json* r = nullptr;
+    for (const Json* j : {&sec, &pref}) {
+      for (auto k : path) j = &(*j)[k];
+      if (j->type != Json::Null) return *j;
+      r = j;
+    }
+    return *r;
+  }
+};
+
+static std::wstring SearchUrl(std::wstring u) {
+  u = Replace(Replace(u, L"{google:baseURL}", L"https://www.google.com/"), L"{searchTerms}", L"%s");
+  for (size_t i; (i = u.find(L'{')) != std::wstring::npos;) {  // Chrome's own extras, such as {google:RLZ}
+    size_t e = u.find(L'}', i);
+    if (e == std::wstring::npos) return L"";
+    u.erase(i, e - i + 1);
+  }
+  if (Starts(u, L"https://www.google.com/search?")) return L"https://www.google.com/search?q=%s";
+  return Starts(u, L"http") && u.find(L"%s") != std::wstring::npos ? u : L"";
+}
+
+// "https://meet.example.com:443,*" -> "https://meet.example.com"; "" for a pattern that covers more than one site
+static std::wstring SiteOf(const std::wstring& pattern) {
+  std::wstring s = pattern.substr(0, pattern.find(L','));
+  if (!Starts(s, L"http") || s.find(L'*') != std::wstring::npos) return L"";
+  if (Starts(s, L"https:") && Ends(s, L":443")) s.resize(s.size() - 4);
+  if (Starts(s, L"http:") && Ends(s, L":80")) s.resize(s.size() - 3);
+  return s;
+}
+
+// What of Chrome's settings has a counterpart here: "set" for Feather's own, the rest for the engine, and "say" for the person.
+static Json FindSettings(const std::wstring& prof) {
+  Prefs p(prof);
+  Json out = Json::Obj(), set = Json::Obj(), say = Json::Arr();
+  auto flag = [&](const Json& v, const wchar_t* k) { if (v.type == Json::Bool) set.Set(k, v.b); };
+  const Json& start = p.At({L"session", L"restore_on_startup"});
+  if (start.type == Json::Number) {
+    set.Set(L"restore", start.Int() == 1);
+    Json pages = Json::Arr();
+    if (start.Int() == 4) for (auto& u : p.At({L"session", L"startup_urls"}).a) if (Starts(u.Str(), L"http")) pages.Push(u);
+    say.Push(start.Int() == 1 ? L"last time\x2019s tabs at the start" : pages.a.empty() ? L"a new tab at the start" : Fmt(L"%d pages opened at the start", (int)pages.a.size()));
+    set.Set(L"startPages", pages);
+  }
+  const std::wstring home = p.At({L"homepage"}).Str();
+  const bool ntp = p.At({L"homepage_is_newtabpage"}).Truth(true);
+  if (!ntp && Starts(home, L"http")) { set.Set(L"home", home); say.Push(L"home page"); }
+  flag(p.At({L"browser", L"show_home_button"}), L"homeButton");
+  flag(p.At({L"bookmark_bar", L"show_on_all_tabs"}), L"bookmarksBar");
+  flag(p.At({L"search", L"suggest_enabled"}), L"suggest");
+  flag(p.At({L"credentials_enable_service"}), L"passwords");
+  const Json& se = p.At({L"default_search_provider_data", L"template_url_data"});
+  const std::wstring su = SearchUrl(se[L"url"].Str());
+  if (!su.empty()) { set.Set(L"search", su); set.Set(L"searchName", se[L"short_name"].Str(L"Search")); say.Push(L"search with " + se[L"short_name"].Str(L"your engine")); }
+  const Json& t2 = p.At({L"browser", L"theme", L"color_scheme2"});
+  const Json& theme = t2.type == Json::Number ? t2 : p.At({L"browser", L"theme", L"color_scheme"});
+  if (theme.type == Json::Number && theme.Int() >= 0 && theme.Int() <= 2) { set.Set(L"theme", theme.Int()); say.Push(theme.Int() == 0 ? L"theme like Windows" : theme.Int() == 1 ? L"light theme" : L"dark theme"); }
+  Json awake = Json::Arr();
+  for (auto& kv : p.At({L"performance_tuning", L"tab_discarding", L"exceptions_with_time"}).o) {
+    std::wstring h = Replace(kv.first, L"[*.]", L"");
+    if (h.find(L"://") != std::wstring::npos) h = UrlHost(h);
+    h = h.substr(0, h.find_first_of(L"/:*"));
+    if (!h.empty()) awake.Push(h);
+  }
+  if (!awake.a.empty()) { set.Set(L"neverSleep", awake); say.Push(L"sites that stay awake"); }
+
+  const std::wstring dl = p.At({L"download", L"default_directory"}).Str();
+  if (IsDir(dl)) { out.Set(L"downloads", dl); say.Push(L"download folder"); }
+
+  Json zooms = Json::Obj();
+  for (auto& part : p.At({L"partition", L"per_host_zoom_levels"}).o)
+    for (auto& kv : part.second.o) {
+      double z = std::pow(1.2, kv.second.type == Json::Number ? kv.second.Num() : kv.second[L"zoom_level"].Num());
+      if (!kv.first.empty() && z >= .25 && z <= 5 && std::fabs(z - 1) > .005) zooms.Set(Lower(kv.first), std::round(z * 100) / 100);
+    }
+  if (!zooms.o.empty()) { say.Push(Fmt(L"zoom on %d sites", (int)zooms.o.size())); out.Set(L"zooms", zooms); }
+
+  static const struct { const wchar_t* name; COREWEBVIEW2_PERMISSION_KIND kind; } kinds[] = {
+      {L"notifications", COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS}, {L"geolocation", COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION},
+      {L"media_stream_camera", COREWEBVIEW2_PERMISSION_KIND_CAMERA}, {L"media_stream_mic", COREWEBVIEW2_PERMISSION_KIND_MICROPHONE},
+      {L"clipboard", COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ}, {L"automatic_downloads", COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS},
+      {L"local_fonts", COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS}, {L"midi_sysex", COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES},
+      {L"window_placement", COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT}};
+  Json perms = Json::Arr();
+  for (auto& k : kinds)
+    for (auto& kv : p.At({L"profile", L"content_settings", L"exceptions", k.name}).o) {
+      const int v = kv.second[L"setting"].Int();
+      const std::wstring site = SiteOf(kv.first);
+      if ((v != 1 && v != 2) || site.empty()) continue;
+      Json j = Json::Arr();
+      j.Push((int)k.kind); j.Push(site); j.Push(v == 1);
+      perms.Push(j);
+    }
+  if (!perms.a.empty()) say.Push(Fmt(L"%d site permissions", (int)perms.a.size()));
+  out.Set(L"permissions", perms);
+  out.Set(L"set", set);
+  out.Set(L"say", say);
+  return out;
+}
+
+static void ApplySettings(Profile* p, const Json& f) {
+  Json set = f[L"set"];
+  if (Json* a = set.Find(L"neverSleep"))  // added to the ones already here
+    for (auto& h : g.set.neverSleep) if (std::none_of(a->a.begin(), a->a.end(), [&](const Json& x) { return x.s == h; })) a->Push(h);
+  ChangeSettings(set);
+  for (auto& kv : f[L"zooms"].o) if (!p->zooms.Find(kv.first)) p->zooms.Set(kv.first, kv.second);
+  SaveJson(Join(p->dir, L"zoom.json"), p->zooms);
+  const Json perms = f[L"permissions"];
+  const std::wstring dl = f[L"downloads"].Str();
+  WithProfile(p, [perms, dl](ICoreWebView2Profile* e) {
+    ComPtr<ICoreWebView2Profile4> p4;
+    if (!e) return;
+    if (!dl.empty()) e->put_DefaultDownloadFolderPath(dl.c_str());
+    if (FAILED(e->QueryInterface(IID_PPV_ARGS(&p4)))) return;
+    for (auto& j : perms.a)
+      p4->SetPermissionState((COREWEBVIEW2_PERMISSION_KIND)j.a[0].Int(), j.a[1].s.c_str(), j.a[2].b ? COREWEBVIEW2_PERMISSION_STATE_ALLOW : COREWEBVIEW2_PERMISSION_STATE_DENY,
+                             Cb<ICoreWebView2SetPermissionStateCompletedHandler>([](HRESULT) {}).Get());
+  });
+}
+
+// ---------------------------------------------------------------- open tabs
+
+// Chrome writes its open tabs as a list of changes: a size, a kind and its data. Playing them back gives the tabs.
+static std::vector<NavEntry> ReadTabs(const std::wstring& prof) {
+  std::wstring dir = Join(prof, L"Sessions");
+  auto files = ListDir(dir, false);
+  files.erase(std::remove_if(files.begin(), files.end(), [](const std::wstring& f) { return !Starts(f, L"Session_"); }), files.end());
+  std::sort(files.rbegin(), files.rend());  // the name holds the time
+  for (auto& f : files) {
+    std::string d;
+    if (!ReadAll(Join(dir, f), d) || d.size() < 8 || d.compare(0, 4, "SNSS")) continue;
+    auto num = [&](size_t at) { int v = 0; if (at + 4 <= d.size()) memcpy(&v, &d[at], 4); return v; };
+    if (num(4) != 1 && num(4) != 3) continue;  // the other versions are encrypted
+    struct T { std::map<int, NavEntry> pages; int at = -1, window = 0, order = 0; };
+    std::map<int, T> tabs;
+    std::map<int, bool> gone;
+    for (size_t i = 8; i + 3 <= d.size();) {
+      const size_t n = (BYTE)d[i] | (BYTE)d[i + 1] << 8, b = i + 3, e = i + 2 + n;
+      const int kind = (BYTE)d[i + 2];
+      if (!n || e > d.size()) break;
+      i = e;
+      if (e - b < 8) continue;
+      const int x = num(b), y = num(b + 4);
+      if (kind == 0) tabs[y].window = x;        // which window a tab is in
+      else if (kind == 2) tabs[x].order = y;    // and where
+      else if (kind == 7) tabs[x].at = y;       // which of its pages is showing
+      else if (kind == 16) tabs.erase(x);
+      else if (kind == 17) gone[x] = true;
+      else if (kind == 6) {                     // a page a tab went to
+        const int tab = y, index = num(b + 8), len = num(b + 12);
+        size_t q = b + 16;
+        if (len < 0 || q + len > e) continue;
+        NavEntry v;
+        v.url = Wide(d.substr(q, len));
+        q += (len + 3) & ~3;
+        const int chars = num(q);
+        if (q + 4 <= e && chars > 0 && q + 4 + (size_t)chars * 2 <= e) { v.title.resize(chars); memcpy(&v.title[0], &d[q + 4], (size_t)chars * 2); }
+        tabs[tab].pages[index] = v;
+      }
+    }
+    std::vector<const T*> l;
+    for (auto& t : tabs) if (!t.second.pages.empty() && !gone.count(t.second.window)) l.push_back(&t.second);
+    std::stable_sort(l.begin(), l.end(), [](const T* a, const T* b) { return a->window != b->window ? a->window < b->window : a->order < b->order; });
+    std::vector<NavEntry> r;
+    for (auto* t : l) {
+      auto k = t->pages.find(t->at);
+      const NavEntry& v = k != t->pages.end() ? k->second : t->pages.rbegin()->second;
+      if (Starts(v.url, L"http") && r.size() < 200) r.push_back(v);
+    }
+    if (!r.empty()) return r;
+  }
+  return {};
+}
+
+// ---------------------------------------------------------------- what's there
+
 static int CountUrls(const Json& n) {
   int c = n[L"type"].Str() == L"url";
   for (auto& k : n[L"children"].a) c += CountUrls(k);
@@ -93,6 +276,8 @@ Json ScanChrome() {
     if (LoadJson(Join(prof, L"Bookmarks"), bm)) for (auto& kv : bm[L"roots"].o) n += CountUrls(kv.second);
     p.Set(L"bookmarks", n);
     p.Set(L"history", Exists(Join(prof, L"History")));
+    p.Set(L"settings", FindSettings(prof)[L"say"]);
+    p.Set(L"tabs", (int)ReadTabs(prof).size());
     Json ex = Json::Arr();
     for (auto& f : FindExtensions(prof)) {
       Json e = Json::Obj();
@@ -161,13 +346,31 @@ static bool ReadHistory(const std::wstring& file, std::vector<Row>& rows) {
   return ok;
 }
 
+// What an extension has saved, such as its options. The engine keeps it in the same way under the same id, so it can be
+// put in place before the extension is added. What's already here is never touched.
+static void CopyExtensionData(const std::wstring& prof, const std::wstring& engine, const std::wstring& id) {
+  for (auto kind : {L"Local Extension Settings", L"Sync Extension Settings"}) {
+    std::wstring from = Join(Join(prof, kind), id), to = Join(Join(engine, kind), id);
+    if (!IsDir(from) || IsDir(to) || !MakeDirs(to)) continue;
+    bool ok = true;
+    for (auto& f : ListDir(from, false)) if (f != L"LOCK") ok = ok && CopyFileW(Join(from, f).c_str(), Join(to, f).c_str(), TRUE);
+    if (!ok) RemoveTree(to);
+  }
+}
+
 void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) {
   std::wstring d = what[L"dir"].Str(), pid = p->id;
   if (!PlainName(d)) { done(Json::Obj()); return; }
   std::wstring prof = Join(ChromeDir(), d);
   std::vector<std::wstring> want;
   for (auto& e : what[L"extensions"].a) want.push_back(e.Str());
-  const bool wantB = what[L"bookmarks"].Truth(), wantH = what[L"history"].Truth();
+  const bool wantB = what[L"bookmarks"].Truth(), wantH = what[L"history"].Truth(), wantS = what[L"settings"].Truth(), wantT = what[L"tabs"].Truth();
+  std::vector<std::wstring> had;
+  for (auto& e : p->exts) had.push_back(e.id);
+  WithProfile(p, [=](ICoreWebView2Profile* e) {
+  LPWSTR path = nullptr;
+  if (e) e->get_ProfilePath(&path);
+  const std::wstring engine = Take(path);  // where the engine keeps what this profile's extensions save
   Background([=] {
     auto bm = std::make_shared<Json>();
     auto rows = std::make_shared<std::vector<Row>>();
@@ -175,6 +378,9 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
     bool gotH = wantH && ReadHistory(Join(prof, L"History"), *rows);
     auto exts = std::make_shared<std::vector<Found>>();
     if (!want.empty()) for (auto& f : FindExtensions(prof)) if (std::find(want.begin(), want.end(), f.id) != want.end()) exts->push_back(f);
+    if (!engine.empty()) for (auto& f : *exts) if (std::find(had.begin(), had.end(), f.id) == had.end()) CopyExtensionData(prof, engine, f.id);
+    auto set = std::make_shared<Json>(wantS ? FindSettings(prof) : Json::Obj());
+    auto tabs = std::make_shared<std::vector<NavEntry>>(wantT ? ReadTabs(prof) : std::vector<NavEntry>());
     Post([=] {
       Profile* p = FindProfile(pid);
       if (!p) return;
@@ -190,6 +396,14 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
         }
         p->history.Compact();
         res->Set(L"history", gotH ? n : -1);
+      }
+      if (wantS) { ApplySettings(p, *set); res->Set(L"settings", (*set)[L"say"]); }
+      if (wantT) {
+        Window* w = nullptr;
+        for (auto& x : g.windows) if (x->profile == p && !x->incognito && !x->popup && (!w || x.get() == g.front)) w = x.get();
+        if (w) for (auto& t : w->tabs) tabs->erase(std::remove_if(tabs->begin(), tabs->end(), [&](const NavEntry& e) { return e.url == t->url; }), tabs->end());
+        if (w) AddResting(w, *tabs);
+        res->Set(L"tabs", (int)tabs->size());
       }
       res->Set(L"extensions", Json::Arr());
       for (auto& w : g.windows) { w->Layout(); w->Redraw(true); }
@@ -213,5 +427,6 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
       };
       (*next)(0);
     });
+  });
   });
 }

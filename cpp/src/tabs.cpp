@@ -178,7 +178,8 @@ static void Wire(Tab* t) {
     if (IsOwnPage(t->url) || t->win->th.dark) { COLORREF p = IsOwnPage(t->url) ? t->win->th.page : RGB(32, 33, 36); c = {255, GetRValue(p), GetGValue(p), GetBValue(p)}; }
     c2->put_DefaultBackgroundColor(c);
   }
-  if (t->zoom != 1) t->ctrl->put_ZoomFactor(t->zoom);
+  t->zoom = 1;
+  ApplyZoom(t);
 
   t->ctrl->add_AcceleratorKeyPressed(Cb<ICoreWebView2AcceleratorKeyPressedEventHandler>(
       [id](ICoreWebView2Controller*, ICoreWebView2AcceleratorKeyPressedEventArgs* a) {
@@ -239,6 +240,7 @@ static void Wire(Tab* t) {
         if (url.empty() || url == L"about:blank") { if (!t->url.empty() && t->ownNavigation) return; }
         bool host = UrlHost(url) != UrlHost(t->url);
         t->url = url;
+        if (host) ApplyZoom(t);
         if (host && t->icon) { DeleteObject(t->icon); t->icon = nullptr; }
         if (Fronts(t)) { if (!t->omniTyped) t->win->ShowUrl(); t->win->Layout(); t->win->Redraw(); }  // the buttons in the address bar depend on the address
         g.sessionDirty = true;
@@ -980,6 +982,13 @@ static bool Find(Window* w, int dir, bool fromPage) {
   return true;
 }
 
+void ApplyZoom(Tab* t) {
+  double z = t->win->profile->zooms[UrlHost(t->url).c_str()].Num(1);
+  if (!t->ctrl || (z == t->zoom) || z < .25 || z > 5) return;
+  t->zoom = z;
+  t->ctrl->put_ZoomFactor(z);
+}
+
 static void Zoom(Tab* t, int dir) {
   static const double z[] = {.25, .33, .5, .67, .75, .8, .9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5};
   if (!t || !t->ctrl) return;
@@ -990,6 +999,12 @@ static void Zoom(Tab* t, int dir) {
   if (dir < 0) { to = .25; for (double v : z) if (v < c - .01) to = v; }
   t->zoom = to;
   t->ctrl->put_ZoomFactor(to);
+  const std::wstring host = UrlHost(t->url);
+  Profile* p = t->win->profile;
+  if (t->win->incognito || host.empty()) return;
+  if (to == 1) p->zooms.Erase(host); else p->zooms.Set(host, to);
+  SaveJson(Join(p->dir, L"zoom.json"), p->zooms);
+  for (auto& w : g.windows) if (w->profile == p && !w->incognito) for (auto& x : w->tabs) if (x.get() != t && UrlHost(x->url) == host) ApplyZoom(x.get());
 }
 
 void ShowDownloads(Window* w) {

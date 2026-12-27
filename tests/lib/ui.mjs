@@ -50,6 +50,8 @@ export const ui = {
   async addFromStore() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 200, top + 62); },
   // The shield, left of the star in the address bar.
   async shield() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 160, top + 62); await sleep(800); },
+  // The key, left of the shield, on a site with a saved password.
+  async fillLogin() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 192, top + 62); await sleep(800); },
   shot: async name => { await ask('shot', out + name + '.png'); },
   async go(url, wait = 1500) { await ui.key('ctrl+l', 300); await ui.type(url, 100); await ui.key('Return', wait); },
   // A trusted click on an element, as a person would make.

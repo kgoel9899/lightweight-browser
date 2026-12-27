@@ -338,6 +338,9 @@ Json Settings::ToJson() const {
   Json j = Json::Obj();
   j.Set(L"restore", restore);
   j.Set(L"home", home);
+  Json sp = Json::Arr();
+  for (auto& u : startPages) sp.Push(u);
+  j.Set(L"startPages", std::move(sp));
   j.Set(L"homeButton", homeButton);
   j.Set(L"bookmarksBar", bookmarksBar);
   j.Set(L"search", search);
@@ -363,6 +366,10 @@ void Settings::FromJson(const Json& j) {
   auto clamp = [](int v, int a, int b) { return std::min(std::max(v, a), b); };
   restore = j[L"restore"].Truth(restore);
   home = j[L"home"].Str(home);
+  if (j[L"startPages"].IsArray()) {
+    startPages.clear();
+    for (auto& u : j[L"startPages"].a) if (std::wstring f = FixUrl(u.Str()); Starts(f, L"http") && startPages.size() < 20) startPages.push_back(f);
+  }
   homeButton = j[L"homeButton"].Truth(homeButton);
   bookmarksBar = j[L"bookmarksBar"].Truth(bookmarksBar);
   std::wstring s = j[L"search"].Str(search);
