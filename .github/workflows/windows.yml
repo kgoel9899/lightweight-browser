@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - name: The downloads match the checksums on their page
+        run: cp downloads/*.exe android/release/*.apk /tmp && grep -E '^[0-9a-f]{64}  ' downloads/README.md | (cd /tmp && sha256sum -c)
       - run: sudo apt-get update -q && sudo apt-get install -yq g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis
       - run: make -C ${{ matrix.version }} -j4 installer
       - uses: actions/upload-artifact@v4
