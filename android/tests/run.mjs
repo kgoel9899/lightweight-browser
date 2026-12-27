@@ -84,6 +84,13 @@ await part('Address bar', async () => {
   await tap('Long page');
   check('opens the one you pick', await until(async () => (await pages()).some(at('long.html'))));
 });
+await part('Enter key', async () => {
+  await tap('Address bar');
+  await write('localhost:8123/p9');
+  key('KEYCODE_ENTER');
+  check('Enter on a keyboard opens the address too', await until(async () => (await pages()).some(at('/p9'))), screen().map(n => n.text).join('|'));
+  await back();
+});
 await part('Find in page', async () => {
   await menu('Find in page');
   await write('feather');
@@ -244,6 +251,7 @@ await part('Look', async () => {
   await sleep(1500);
 });
 await part('Real sites', async () => {
+  sh(`pm clear ${APP}`);
   for (const u of ['https://en.wikipedia.org/wiki/Feather', 'https://github.com/torvalds/linux', 'https://www.bbc.com/news', 'https://news.ycombinator.com/']) { open(u); await sleep(6000); }
   check('open', (await pages()).some(t => /Hacker News/.test(t.title)), (await pages()).map(t => t.title).join(' | '));
   shot('real-site');

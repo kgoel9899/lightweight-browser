@@ -54,9 +54,12 @@ final class Omnibox extends LinearLayout {
         edit.setText(url);
         edit.setSelectAllOnFocus(true);
         edit.setPadding(0, 0, 0, 0);
-        edit.setOnEditorActionListener((v, act, e) -> {
-            if (e != null && e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
-            enter(edit.getText().toString());
+        edit.setOnEditorActionListener((v, act, e) -> { enter(edit.getText().toString()); return true; }); // Go on the phone's keyboard
+        // Enter on a real one. On-screen keyboards sometimes keep the press to themselves and pass on only the release;
+        // left alone, that moves to the list below instead of opening the address.
+        edit.setOnKeyListener((v, k, e) -> {
+            if (k != android.view.KeyEvent.KEYCODE_ENTER && k != android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
+            if (e.getAction() == android.view.KeyEvent.ACTION_UP) enter(edit.getText().toString());
             return true;
         });
         pill.addView(edit, Ui.lin(0, Ui.dp(a, 44), 1));
