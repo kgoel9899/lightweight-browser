@@ -8,6 +8,9 @@
 3. Tap **Install**. If Play Protect asks to scan the app first, let it.
 4. To have links open in Feather: its menu, **Settings**, **Make Feather the default browser**.
 
+On newer Samsung phones, **Auto Blocker** stops apps from outside the stores and is on from the start (One UI 6.1.1 and
+later). Turn it off in **Settings > Security and privacy > Auto Blocker**, install Feather, and turn it back on.
+
 An update is the same file with a higher number. It installs over the old one and keeps your tabs and bookmarks, as long
 as it's signed with the same key.
 
