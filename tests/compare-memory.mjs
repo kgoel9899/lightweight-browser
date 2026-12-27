@@ -1,29 +1,17 @@
 // Opens the same pages in Feather and in Google Chrome on this Windows PC, one browser at a time, and adds up what each uses.
 //   node tests/compare-memory.mjs [path\to\Feather.exe]        writes tests/out/memory.json and memory.md
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ui } from './lib/ui.mjs';
+import { chrome, measure, pages } from './lib/compare.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = fileURLToPath(new URL('./out/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const feather = process.argv[2] || fileURLToPath(new URL('../cpp/build/Feather.exe', import.meta.url));
-const chrome = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].map(d => join(d || '', 'Google/Chrome/Application/chrome.exe')).find(existsSync);
-const pages = ['https://en.wikipedia.org/wiki/Web_browser', 'https://github.com/torvalds/linux', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript', 'https://www.bbc.com/news',
-  'https://stackoverflow.com/questions', 'https://www.youtube.com/', 'https://www.theguardian.com/international', 'https://news.ycombinator.com/', 'https://www.imdb.com/', 'https://www.reddit.com/'];
-
-// The process and everything it started: private working set (Task Manager's "Memory" column) and private bytes, in MB.
-function measure(pid) {
-  const ps = `$all = Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name; $perf=@{}; Get-CimInstance Win32_PerfRawData_PerfProc_Process | % { $perf[[int]$_.IDProcess]=$_ };
-$ids=@(${pid}); do { $n=$ids.Count; $ids=@($ids + ($all | ? { $ids -contains $_.ParentProcessId } | % { $_.ProcessId }) | Select-Object -Unique) } while ($ids.Count -gt $n);
-$ws=0;$pb=0;$c=0; foreach($i in $ids){ $p=$perf[[int]$i]; if($p){ $ws+=$p.WorkingSetPrivate; $pb+=$p.PrivateBytes; $c++ } }; "$([math]::Round($ws/1MB)) $([math]::Round($pb/1MB)) $c"`;
-  const [ws, bytes, processes] = execFileSync('powershell', ['-NoProfile', '-Command', ps]).toString().trim().split(' ').map(Number);
-  return { ws, bytes, processes };
-}
-
 async function run(name, exe, args, times) {
   const p = spawn(exe, args, { stdio: 'ignore' });
   const t0 = Date.now(), r = { name, at: {} };
