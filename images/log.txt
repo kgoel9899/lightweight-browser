@@ -1,0 +1,400 @@
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/oel9899.feather( 8502): Long monitor contention with owner ThreadPoolForeg (8534) at org.chromium.net.AndroidCertVerifyResult WV.e10.h(byte[][], java.lang.String, java.lang.String)(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:245) waiters=2 in org.chromium.net.AndroidCertVerifyResult WV.e10.h(byte[][], java.lang.String, java.lang.String) for 202ms
+W/oel9899.feather( 8502): Long monitor contention with owner ThreadPoolForeg (8534) at org.chromium.net.AndroidCertVerifyResult WV.e10.h(byte[][], java.lang.String, java.lang.String)(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:245) waiters=3 in org.chromium.net.AndroidCertVerifyResult WV.e10.h(byte[][], java.lang.String, java.lang.String) for 229ms
+W/AccessibilityNodeInfoDumper( 8983): Fetch time: 183ms
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/Looper  ( 2211): Slow dispatch took 34ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.view.ViewRootImpl$ViewRootHandler c=android.view.accessibility.AccessibilityManager$$ExternalSyntheticLambda0@d3544f3 m=0
+W/IPCThreadState( 8983): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState( 8983): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState( 8983): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/app_process( 9079): Unexpected CPU variant for x86: x86_64.
+W/app_process( 9079): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+W/app_process( 9079): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]} | PCL[])
+W/app_process( 9079): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*895143020]#PCL[/system/framework/android.test.base.jar*2789897741]} | PCL[/system/framework/android.test.runner.jar*895143020])
+E/FeatureFlagsImplExport( 9079): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+W/UiAutomation( 9079): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/ot-daemon( 1044): [WARN]-UTILS---: Some telemetries are not populated
+W/AccessibilityNodeInfoDumper( 9079): Fetch time: 22ms
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState( 9079): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState( 9079): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState( 9079): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState( 9079): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/app_process( 9079): Suspending all threads took: 9.215ms
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/screencap( 9127): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+W/BpBinder( 9127): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+W/ProcessState( 9127): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+E/HwcComposer(  523): getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '
+E/HWComposer(  523): getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/app_process( 9153): Unexpected CPU variant for x86: x86_64.
+W/app_process( 9153): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+W/app_process( 9153): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]} | PCL[])
+W/app_process( 9153): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*895143020]#PCL[/system/framework/android.test.base.jar*2789897741]} | PCL[/system/framework/android.test.runner.jar*895143020])
+E/FeatureFlagsImplExport( 9153): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+W/UiAutomation( 9153): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/AccessibilityNodeInfoDumper( 9153): Fetch time: 17ms
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState( 9153): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState( 9153): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState( 9153): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/AS.PlaybackActivityMon(  662): No piid assigned for invalid/internal port id 15
+W/PackageConfigPersister(  662): App-specific configuration not found for packageName: io.github.kgoel9899.feather and userId: 0
+W/NotificationCenter( 1476): NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [kig->jjs] takes 151ms
+W/ContentProviderHelper(  662): Slow operation: 69ms so far, now at getContentProviderImpl: before checkContentProviderPermission
+W/ContentProviderHelper(  662): Slow operation: 69ms so far, now at getContentProviderImpl: after checkContentProviderPermission
+W/ContentProviderHelper(  662): Slow operation: 73ms so far, now at getContentProviderImpl: incProviderCountLocked
+W/ContentProviderHelper(  662): Slow operation: 74ms so far, now at getContentProviderImpl: before updateLruProcess
+W/ContentProviderHelper(  662): Slow operation: 74ms so far, now at getContentProviderImpl: after updateLruProcess
+W/ContentProviderHelper(  662): Slow operation: 74ms so far, now at getContentProviderImpl: before updateOomAdj
+W/ContentProviderHelper(  662): Slow operation: 102ms so far, now at getContentProviderImpl: after updateOomAdj
+W/ContentProviderHelper(  662): Slow operation: 119ms so far, now at getContentProviderImpl: done!
+W/binder:5986_A( 5986): type=1400 audit(0.0:38): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=375 scontext=u:r:untrusted_app:s0:c158,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.google.android.apps.photos
+W/libc    ( 5986): Access denied finding property "ro.debuggable"
+W/app_process( 9283): Unexpected CPU variant for x86: x86_64.
+W/app_process( 9283): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+W/app_process( 9283): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]} | PCL[])
+W/app_process( 9283): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*895143020]#PCL[/system/framework/android.test.base.jar*2789897741]} | PCL[/system/framework/android.test.runner.jar*895143020])
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+E/FeatureFlagsImplExport( 9283): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+W/UiAutomation( 9283): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/AccessibilityNodeInfoDumper( 9283): Fetch time: 3ms
+W/MagnificationConnectionManager(  662): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState( 9283): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState( 9283): call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/PageIndicator( 2211): Total number of pages invalid: 0. Assuming 1 page.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/WindowOnBackDispatcher( 8502): sendCancelIfRunning: isInProgress=false callback=android.widget.PopupWindow$PopupDecorView$$ExternalSyntheticLambda1@1f10bde
+W/AS.PlaybackActivityMon(  662): No piid assigned for invalid/internal port id 15
+W/PackageConfigPersister(  662): App-specific configuration not found for packageName: io.github.kgoel9899.feather and userId: 0
+W/NotificationCenter( 1476): NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [kig->jjs] takes 96ms
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/IPCThreadState(  662): Sending oneway calls to frozen process.
+W/screencap( 9324): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+W/BpBinder( 9324): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+W/ProcessState( 9324): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+E/HwcComposer(  523): getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '
+E/HWComposer(  523): getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)

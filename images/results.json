@@ -1,0 +1,292 @@
+[
+ {
+  "name": "starts",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "shows the new tab page",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "an empty tab starts no engine",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "opens a typed address",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "shows the site in the address bar",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "follows a link",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "goes back",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "goes forward",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "tells sites what it is",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "a link can open a new tab",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Back closes it again",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Back ends at the new tab page",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "and the page is gone from memory",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "finds pages in the history",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "opens the one you pick",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Enter on a keyboard opens the address too",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "counts the matches",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "goes to the next one",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "each link from another app gets a tab",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "only three of six tabs still hold a page",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "the tab list says which",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "the rest can be freed by hand",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "a freed tab comes back at the same place",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "and still knows the way back",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "a tab with typed text is left alone",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "a tab that plays sound is left alone",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "and goes on playing",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "leaving the app frees the other tabs",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "the page is in the bookmarks",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "history lists what was opened",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "downloads a file",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "saves a file the page made",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "lists it",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "asks before opening another app",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "a page can ask for a file",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "says when a page cannot be opened",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "stops at a bad certificate",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "and shows nothing of the page",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "a page can fill the screen",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Back ends it",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "opens its own window",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "opens pages",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "without the cookies of the normal window",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "writes nothing to the history",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "keeps its data in a folder of its own",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "has its own tabs",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "closing the last tab ends it",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "and deletes its data",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "brings the tabs back",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "but loads only the one in front",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "survives when Android takes the engine back",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "and shows the page again",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "goes dark without losing the page",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "settings open",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "turns sideways without loading again",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "open",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Google's sign-in page opens",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "no crash in the phone's log",
+  "pass": true,
+  "detail": ""
+ }
+]
