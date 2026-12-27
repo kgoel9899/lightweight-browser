@@ -55,6 +55,9 @@ jobs:
       - name: Chrome Web Store
         if: ${{ !cancelled() }}
         run: node tests/run.mjs web-store
+      - name: Ad blocker
+        if: ${{ !cancelled() }}
+        run: node tests/run.mjs ad-blocker
       - name: Memory saver
         if: ${{ !cancelled() }}
         run: node tests/run.mjs memory-saver

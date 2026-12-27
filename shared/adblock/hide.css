@@ -1,0 +1,4 @@
+/* The holes that blocked ads leave behind. Only names that nothing but ads uses. */
+ins.adsbygoogle, [id^="google_ads_iframe"], [id^="div-gpt-ad"], [id^="taboola-"], .taboola, .OUTBRAIN, .ad-slot, .ad-container, .ad-wrapper,
+.ad-banner, .advertisement, .adsbox, .dfp-ad, [data-ad-slot], [data-google-query-id], [data-testid="ad-unit"], #tads, #tadsb, #bottomads,
+ytd-ad-slot-renderer, ytd-promoted-sparkles-web-renderer, #masthead-ad, shreddit-ad-post { display: none !important; }

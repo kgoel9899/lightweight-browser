@@ -1,5 +1,6 @@
 //! Feather: a small, fast web browser for Windows, written in Rust.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
+mod adblock;
 mod app;
 mod cookies;
 mod crx;

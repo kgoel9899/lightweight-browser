@@ -15,7 +15,7 @@ use crate::store::Bookmark;
 use crate::tabs::{self, NavEntry, Tab, TabState};
 use crate::util::*;
 use crate::window::{Hit, Window};
-use crate::{extensions, memory, pages};
+use crate::{adblock, extensions, memory, pages};
 
 type Action = Box<dyn FnOnce()>;
 
@@ -190,6 +190,9 @@ impl Window {
         e.add("Import from Chrome…", w.page("import"));
         m.sub("&Extensions", e);
         m.add("&Clear browsing data…\tCtrl+Shift+Del", w.page("clear"));
+        if let Some(t) = t.clone().filter(|t| !self.incognito && t.url().starts_with("http") && app().set.borrow().adblock) {
+            m.item("Bloc&k ads on this site", true, !adblock::allowed(&t.url()), move || adblock::switch(&t));
+        }
         m.line();
 
         let mut f = 1.0;

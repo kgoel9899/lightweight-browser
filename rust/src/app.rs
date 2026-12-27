@@ -35,6 +35,7 @@ pub struct Profile {
     pub history: RefCell<History>,
     pub bookmarks: RefCell<Bookmarks>,
     pub exts: RefCell<Vec<ExtInfo>>,
+    pub ad_job: Cell<u32>, // counts the ad blocker's changes: see adblock.rs
     pub synced: Cell<bool>, // settings and extensions have been handed to the engine
     pub cookies: crate::cookies::Kept,
     icons: RefCell<HashMap<String, Option<Rc<Picture>>>>, // site pictures by host
@@ -213,6 +214,7 @@ impl App {
             history: RefCell::new(History::open(dir.join("history.tsv"))),
             bookmarks: RefCell::new(Bookmarks::open(dir.join("bookmarks.json"))),
             exts: RefCell::new(extensions::load(&dir)),
+            ad_job: Cell::new(0),
             synced: Cell::new(false),
             cookies: Default::default(),
             icons: RefCell::default(),

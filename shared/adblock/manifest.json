@@ -1,0 +1,39 @@
+{
+ "manifest_version": 3,
+ "name": "Feather ad blocker",
+ "version": "1.0",
+ "description": "Blocks ads and trackers. Made from EasyList and EasyPrivacy.",
+ "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwvSZM3dBYaoP4Us+JFJ8a4yDAcI2e16pfYabQi3Yl40mfmr8X1jeoTEHYVzGcEZr7YvCQoWmL2m1Ifb9iEdD+z01IP1XpJ0bTroKWYz0N6PAOeUy+7fQoHMUNxEFlUWrMNsJa/+qySnD4bZDIL3dRTm0di5mlz9aTNOAUZiF4Yee0bXTi+6tqdzohL8Wwb9z76nNMRgiTvj5Yg/L2f45pr+J28bAa2U5tN4IlPPrm+BZ0BgGP02VYypsRFC7Hogr/rQjgO5FUVkZ2ACd3OL2UI/F3ATC+I5Mnrk+QPehyMB6euxbYJQ71awIcnDXo6wVLWGVlGVw2bAvkPK3gs78YQIDAQAB",
+ "permissions": [
+  "declarativeNetRequest"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ],
+ "declarative_net_request": {
+  "rule_resources": [
+   {
+    "id": "ads",
+    "enabled": true,
+    "path": "rules.json"
+   },
+   {
+    "id": "sites",
+    "enabled": true,
+    "path": "sites.json"
+   }
+  ]
+ },
+ "content_scripts": [
+  {
+   "matches": [
+    "http://*/*",
+    "https://*/*"
+   ],
+   "css": [
+    "hide.css"
+   ],
+   "run_at": "document_start"
+  }
+ ]
+}

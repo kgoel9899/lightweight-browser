@@ -256,7 +256,7 @@ void UpdateExtensions(Profile* p, std::function<void(int, std::wstring)> done) {
   });
 }
 
-static void WithEngineExt(Profile* p, const std::wstring& id, std::function<void(ICoreWebView2BrowserExtension*)> f) {
+void WithEngineExt(Profile* p, const std::wstring& id, std::function<void(ICoreWebView2BrowserExtension*)> f) {
   WithProfile(p, [=](ICoreWebView2Profile* engine) {
   ComPtr<ICoreWebView2Profile7> p7;
   if (!engine || FAILED(engine->QueryInterface(IID_PPV_ARGS(&p7)))) { f(nullptr); return; }
@@ -365,6 +365,7 @@ void SyncProfile(Profile* p) {
     ComPtr<ICoreWebView2Profile7> p7;
     if (!e || !p) return;
     ApplyTo(e);
+    SyncAdblock(p, [] {});
     if (p->exts.empty() || FAILED(e->QueryInterface(IID_PPV_ARGS(&p7)))) return;
     // The engine remembers extensions by itself. Put back any it has lost (it drops one whose files changed).
     p7->GetBrowserExtensions(Cb<ICoreWebView2ProfileGetBrowserExtensionsCompletedHandler>([pid, p7](HRESULT hr, ICoreWebView2BrowserExtensionList* l) {

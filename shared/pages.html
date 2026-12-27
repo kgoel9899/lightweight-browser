@@ -36,6 +36,7 @@ const pages={
 settings(){on['settings']=m=>{S=m.v;const eng={'https://www.google.com/search?q=%s':'Google','https://www.bing.com/search?q=%s':'Bing','https://duckduckgo.com/?q=%s':'DuckDuckGo','https://search.brave.com/search?q=%s':'Brave Search'};
  const home=el('input',{type:'text',value:S.home,placeholder:'New tab page','aria-label':'Home page',onchange:e=>set('home',e.target.value)});
  const never=el('input',{type:'text',style:'width:260px',value:(S.neverSleep||[]).join(', '),placeholder:'example.com, mail.google.com','aria-label':'Sites to keep awake',onchange:e=>set('neverSleep',e.target.value.split(/[,\s]+/).filter(Boolean))});
+ const ads=el('input',{type:'text',style:'width:260px',value:(S.adsAllowed||[]).join(', '),placeholder:'example.com','aria-label':'Sites where ads are allowed',onchange:e=>set('adsAllowed',e.target.value.split(/[,\s]+/).filter(Boolean))});
  M.replaceChildren(H('Settings'),
  el('h2',{},'Memory'),
  pick('sleepAfter','Put background tabs to sleep after','A sleeping tab uses no processor time and gives most of its memory back. It wakes the moment you pick it.',[[15,'15 seconds'],[60,'1 minute'],[300,'5 minutes'],[900,'15 minutes']]),
@@ -50,6 +51,8 @@ settings(){on['settings']=m=>{S=m.v;const eng={'https://www.google.com/search?q=
  el('h2',{},'Search and privacy'),
  row(el('label',{for:'se'},'Search engine'),null,el('select',{id:'se',onchange:e=>{set('searchName',eng[e.target.value]);set('search',e.target.value)}},Object.entries(eng).map(([u,n])=>el('option',{value:u,selected:u===S.search},n)))),
  tick('suggest','Suggest searches as I type','What you type in the address bar is sent to Google for suggestions. Never from incognito windows.'),
+ tick('adblock','Block ads and trackers','Pages load less, so they\u2019re faster and use less memory. The shield in the address bar turns it off for one site. Extensions can\u2019t run in incognito windows, so ads aren\u2019t blocked there.'),
+ row('Sites where ads are allowed','For sites that don\u2019t work without them, or that you want to support.',ads),
  pick('tracking','Tracking prevention','Strict blocks the most trackers and saves the most memory, but some sites may not work properly.',[[1,'Basic'],[2,'Balanced'],[3,'Strict']]),
  tick('passwords','Offer to save passwords','They\u2019re stored on this PC, protected by your Windows account.'),
  row('Browsing data',null,el('button',{onclick:()=>location.href='/clear'},'Clear\u2026')),

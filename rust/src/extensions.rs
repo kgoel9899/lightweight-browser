@@ -336,7 +336,7 @@ pub fn update_all(p: &Profile, done: impl FnOnce(Result<usize, String>) + 'stati
 }
 
 /// The engine's own list of a profile's extensions.
-fn engine_list(engine: Option<ICoreWebView2Profile>, f: impl FnOnce(Option<&ICoreWebView2Profile7>, Vec<(String, ICoreWebView2BrowserExtension)>) + 'static) {
+pub fn engine_list(engine: Option<ICoreWebView2Profile>, f: impl FnOnce(Option<&ICoreWebView2Profile7>, Vec<(String, ICoreWebView2BrowserExtension)>) + 'static) {
     let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return f(None, vec![]) };
     let p = p7.clone();
     let done = once!(ProfileGetBrowserExtensionsCompletedHandler, |_, l| {
@@ -442,7 +442,7 @@ pub fn apply_settings() {
 }
 /// Once per run: hands over the settings, and puts back any extension the engine has lost. (It remembers them
 /// by itself, but drops one whose files changed.)
-pub fn sync_profile(p: &Profile) {
+pub fn sync_profile(p: &Rc<Profile>) {
     if p.synced.replace(true) {
         return;
     }
@@ -450,6 +450,9 @@ pub fn sync_profile(p: &Profile) {
     with_profile(p, move |engine| {
         let Some(e) = &engine else { return };
         apply_to(e);
+        if let Some(p) = app().profile(&pid) {
+            crate::adblock::sync(&p, || {});
+        }
         engine_list(engine, move |p7, l| {
             let (Some(p7), Some(p)) = (p7, app().profile(&pid)) else { return };
             let have: HashSet<String> = l.into_iter().map(|x| x.0).collect();

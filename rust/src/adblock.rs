@@ -1,0 +1,151 @@
+//! The ad blocker.
+//!
+//! Feather hands the engine a set of rules once (see tools/adblock.py), as a built-in extension without any script. The
+//! engine checks each request against them itself, so no page waits for Feather and nothing runs per tab. A site where
+//! ads are allowed is one more rule, so changing that list makes a fresh copy of the extension.
+use std::path::Path;
+use std::rc::Rc;
+
+use serde_json::{Value, json};
+use webview2_com::Microsoft::Web::WebView2::Win32::*;
+use windows::core::{HSTRING, Interface};
+
+use crate::app::*;
+use crate::extensions::{engine_list, with_profile};
+use crate::tabs::{self, Tab};
+use crate::util::*;
+use crate::{crx, once};
+
+const ID: &str = "bdnjkigmnmagdlpihemnhofppiffabpa"; // from the key in its manifest
+const RULES: &[u8] = include_bytes!("../../shared/adblock.zip");
+
+fn site(url: &str) -> String {
+    let h = url_host(url);
+    h.strip_prefix("www.").unwrap_or(&h).into()
+}
+fn covers(entry: &str, host: &str) -> bool {
+    host.strip_suffix(entry).is_some_and(|r| r.is_empty() || r.ends_with('.'))
+}
+/// Whether the person allows ads on this page's site.
+pub fn allowed(url: &str) -> bool {
+    let h = site(url);
+    app().set.borrow().ads_allowed.iter().any(|s| covers(s, &h))
+}
+
+/// The folder name of the copy that fits the settings.
+fn copy_name(sites: &[String]) -> String {
+    sha256(format!("{VERSION}{} {}", RULES.len(), sites.join(" ")).as_bytes())[..8].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn unpack(to: &Path, sites: &[String]) -> Option<()> {
+    crx::unzip(RULES, to).ok()?;
+    if sites.is_empty() {
+        return Some(());
+    }
+    let rules = json!([
+        {"id": 1, "priority": 9, "action": {"type": "allowAllRequests"}, "condition": {"requestDomains": sites, "resourceTypes": ["main_frame"]}},
+        {"id": 2, "priority": 9, "action": {"type": "allow"}, "condition": {"initiatorDomains": sites}},
+    ]);
+    let file = to.join("manifest.json");
+    let mut m = load_json(&file)?;
+    m["content_scripts"][0]["exclude_matches"] = sites.iter().map(|s| Value::from(format!("*://*.{s}/*"))).collect();
+    (save_json(&to.join("sites.json"), &rules) && save_json(&file, &m)).then_some(())
+}
+
+fn tidy(root: &Path, keep: &str) {
+    list_dir(root, true).iter().filter(|d| *d != keep).for_each(|d| remove_tree(&root.join(d)));
+}
+
+/// Makes the engine's side of a profile fit the settings. `done` runs when it does, or can't.
+pub fn sync(p: &Rc<Profile>, done: impl FnOnce() + 'static) {
+    let job = p.ad_job.get() + 1;
+    p.ad_job.set(job);
+    let (on, sites) = {
+        let s = app().set.borrow();
+        (s.adblock, s.ads_allowed.clone())
+    };
+    let root = p.dir.join("AdBlock");
+    let q = p.clone();
+    with_profile(p, move |engine| {
+        engine_list(engine, move |_, l| {
+            let have = l.into_iter().find(|(id, _)| id == ID);
+            if !on {
+                let end = move || {
+                    tidy(&root, "");
+                    done();
+                };
+                return match have {
+                    Some((_, x)) => drop(unsafe { x.Remove(once!(BrowserExtensionRemoveCompletedHandler, |_| { end() })) }),
+                    None => end(),
+                };
+            }
+            let name = copy_name(&sites);
+            let dir = root.join(&name);
+            if have.is_some() && dir.join("manifest.json").exists() {
+                return done();
+            }
+            let to = dir.clone();
+            background(move || unpack(&to, &sites).is_some(), move |ok| {
+                if !ok {
+                    log("the ad blocker couldn't be unpacked");
+                    remove_tree(&dir);
+                }
+                if !ok || q.ad_job.get() != job {
+                    return done(); // or the settings changed again meanwhile
+                }
+                with_profile(&q, move |engine| {
+                    let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
+                    let path = HSTRING::from(dir.as_os_str());
+                    let added = once!(ProfileAddBrowserExtensionCompletedHandler, |r, _| {
+                        match r {
+                            Ok(()) => tidy(&root, &name),
+                            Err(e) => {
+                                log(&format!("the ad blocker wasn't accepted: 0x{:08x}", e.code().0));
+                                remove_tree(&dir);
+                            }
+                        }
+                        done();
+                    });
+                    let _ = unsafe { p7.AddBrowserExtension(&path, added) };
+                });
+            });
+        });
+    });
+}
+/// After a change in the settings. A profile that hasn't been used yet gets it when it starts.
+pub fn sync_all() {
+    let l = app().profiles.borrow().clone();
+    l.iter().filter(|p| p.synced.get()).for_each(|p| sync(p, || {}));
+}
+
+/// Allows ads on a page's site, or blocks them there again, and loads the page again.
+pub fn switch(t: &Rc<Tab>) {
+    let Some(w) = t.win().filter(|w| !w.incognito) else { return };
+    let url = t.url();
+    let site = site(&url);
+    if site.is_empty() {
+        return;
+    }
+    let allow = !allowed(&url);
+    {
+        let mut s = app().set.borrow_mut();
+        if allow { s.ads_allowed.push(site.clone()) } else { s.ads_allowed.retain(|e| !covers(e, &site)) }
+        s.save();
+    }
+    app().refresh();
+    w.toast(&format!("Ads are {} on {site} now.", if allow { "allowed" } else { "blocked" }));
+    let l = app().profiles.borrow().clone();
+    l.iter().filter(|p| p.synced.get() && p.id != w.profile.id).for_each(|p| sync(p, || {}));
+    let t = t.clone();
+    sync(&w.profile, move || tabs::reload(&t, false));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_site_covers_its_subdomains() {
+        assert!(covers("example.com", "example.com") && covers("example.com", "news.example.com"));
+        assert!(!covers("example.com", "myexample.com") && !covers("news.example.com", "example.com"));
+    }
+}

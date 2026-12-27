@@ -48,6 +48,8 @@ export const ui = {
   async extension(n) { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 126 - 34 * n, top + 62); },
   // "Add to Feather" in the address bar, on a page of the Chrome Web Store.
   async addFromStore() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 200, top + 62); },
+  // The shield, left of the star in the address bar.
+  async shield() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 160, top + 62); await sleep(800); },
   shot: async name => { await ask('shot', out + name + '.png'); },
   async go(url, wait = 1500) { await ui.key('ctrl+l', 300); await ui.type(url, 100); await ui.key('Return', wait); },
   // A trusted click on an element, as a person would make.

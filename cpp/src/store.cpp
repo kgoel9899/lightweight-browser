@@ -350,6 +350,10 @@ Json Settings::ToJson() const {
   Json n = Json::Arr();
   for (auto& h : neverSleep) n.Push(h);
   j.Set(L"neverSleep", std::move(n));
+  j.Set(L"adblock", adblock);
+  Json a = Json::Arr();
+  for (auto& h : adsAllowed) a.Push(h);
+  j.Set(L"adsAllowed", std::move(a));
   j.Set(L"tracking", tracking);
   j.Set(L"theme", theme);
   j.Set(L"passwords", passwords);
@@ -369,10 +373,19 @@ void Settings::FromJson(const Json& j) {
   discardAfter = clamp(j[L"discardAfter"].Int(discardAfter), 0, 1440);
   budgetMb = clamp(j[L"budgetMb"].Int(budgetMb), 0, 65536);
   showMemory = j[L"showMemory"].Truth(showMemory);
-  if (j[L"neverSleep"].IsArray()) {
-    neverSleep.clear();
-    for (auto& h : j[L"neverSleep"].a) if (!Trim(h.Str()).empty()) neverSleep.push_back(Lower(Trim(h.Str())));
-  }
+  auto hosts = [&](const wchar_t* k, std::vector<std::wstring>& to) {
+    if (!j[k].IsArray()) return;
+    to.clear();
+    for (auto& h : j[k].a) if (!Trim(h.Str()).empty()) to.push_back(Lower(Trim(h.Str())));
+  };
+  hosts(L"neverSleep", neverSleep);
+  hosts(L"adsAllowed", adsAllowed);
+  // These go into the engine's rules, which take plain host names only.
+  for (auto& h : adsAllowed) if (Starts(h, L"www.")) h = h.substr(4);
+  adsAllowed.erase(std::remove_if(adsAllowed.begin(), adsAllowed.end(), [](const std::wstring& h) {
+    return !std::all_of(h.begin(), h.end(), [](wchar_t c) { return c < 128 && (iswalnum(c) || c == L'.' || c == L'-'); });
+  }), adsAllowed.end());
+  adblock = j[L"adblock"].Truth(adblock);
   tracking = clamp(j[L"tracking"].Int(tracking), 0, 3);
   theme = clamp(j[L"theme"].Int(theme), 0, 2);
   passwords = j[L"passwords"].Truth(passwords);

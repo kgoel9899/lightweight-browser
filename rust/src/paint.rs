@@ -11,7 +11,7 @@ use crate::omnibox::Kind;
 use crate::tabs::TabState;
 use crate::util::*;
 use crate::window::{Hit, Hot, Window};
-use crate::{extensions, pages};
+use crate::{adblock, extensions, pages};
 
 impl Window {
     fn hot_spot(&self, r: RECT, h: Hit, i: usize) {
@@ -307,6 +307,16 @@ impl Window {
                 g.round(q, s(13), if have { th.hover } else { th.accent });
                 g.text(text, q, if have { th.dim } else { th.on_accent() }, f.bold, Align::Center);
                 self.hot_spot(q, if have { Hit::None } else { Hit::Store }, 0);
+                self.address_end.set(q.left);
+            } else if !self.incognito && url.starts_with("http") && app().set.borrow().adblock {
+                let right = r.left - s(4);
+                let q = rect(right - s(28), r.top, right, r.bottom);
+                if self.is_hot(Hit::Shield, 0) {
+                    g.round(q, s(14), th.hover);
+                }
+                let off = adblock::allowed(&url);
+                g.icon(if off { Ic::ShieldOff } else { Ic::Shield }, q, s(16), if off { th.dim } else { th.accent }, 1.3);
+                self.hot_spot(q, Hit::Shield, 0);
                 self.address_end.set(q.left);
             }
         }

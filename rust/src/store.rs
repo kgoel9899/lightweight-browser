@@ -386,6 +386,8 @@ pub struct Settings {
     pub show_memory: bool,
     pub never_sleep: Vec<String>, // hosts
     pub tracking: i64,            // 1 basic, 2 balanced, 3 strict
+    pub adblock: bool,            // ads and trackers: see adblock.rs
+    pub ads_allowed: Vec<String>, // sites where they may stay
     pub theme: i64,               // 0 follow Windows, 1 light, 2 dark
     pub passwords: bool,
 }
@@ -406,6 +408,8 @@ impl Default for Settings {
             show_memory: true,
             never_sleep: vec![],
             tracking: 2,
+            adblock: true,
+            ads_allowed: vec![],
             theme: 0,
             passwords: true,
         }
@@ -427,7 +431,7 @@ impl Settings {
             "restore": self.restore, "home": self.home, "homeButton": self.home_button, "bookmarksBar": self.bookmarks_bar,
             "search": self.search, "searchName": self.search_name, "suggest": self.suggest,
             "sleepAfter": self.sleep_after, "discardAfter": self.discard_after, "budgetMb": self.budget_mb, "showMemory": self.show_memory,
-            "neverSleep": self.never_sleep, "tracking": self.tracking, "theme": self.theme, "passwords": self.passwords,
+            "neverSleep": self.never_sleep, "adblock": self.adblock, "adsAllowed": self.ads_allowed, "tracking": self.tracking, "theme": self.theme, "passwords": self.passwords,
         })
     }
     /// Takes over the settings that `j` has and leaves the others.
@@ -439,6 +443,7 @@ impl Settings {
         flag("suggest", &mut self.suggest);
         flag("showMemory", &mut self.show_memory);
         flag("passwords", &mut self.passwords);
+        flag("adblock", &mut self.adblock);
         let num = |k: &str, v: &mut i64, lo, hi| *v = j.int(k, *v).clamp(lo, hi);
         num("sleepAfter", &mut self.sleep_after, 5, 86400);
         num("discardAfter", &mut self.discard_after, 0, 1440);
@@ -454,8 +459,14 @@ impl Settings {
         if let Some(s) = j["search"].as_str().filter(|s| s.contains("%s") && s.starts_with("http")) {
             self.search = s.into();
         }
-        if let Some(l) = j["neverSleep"].as_array() {
-            self.never_sleep = l.iter().filter_map(|h| h.as_str()).map(|h| h.trim().to_lowercase()).filter(|h| !h.is_empty()).collect();
+        let hosts = |k: &str| -> Option<Vec<String>> { Some(j[k].as_array()?.iter().filter_map(|h| h.as_str()).map(|h| h.trim().to_lowercase()).filter(|h| !h.is_empty()).collect()) };
+        if let Some(l) = hosts("neverSleep") {
+            self.never_sleep = l;
+        }
+        if let Some(l) = hosts("adsAllowed") {
+            // These go into the engine's rules, which take plain host names only.
+            let plain = |h: &str| h.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'.' || c == b'-');
+            self.ads_allowed = l.iter().map(|h| h.strip_prefix("www.").unwrap_or(h).to_string()).filter(|h| plain(h)).collect();
         }
     }
     pub fn search_url(&self, q: &str) -> String {

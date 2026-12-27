@@ -187,11 +187,14 @@ void PageMessage(Tab* t, const Json& m) {
   if (c == L"settings.get") SendSettings(id);
   else if (c == L"settings.set") {
     const int theme = g.set.theme, track = g.set.tracking;
+    const bool ads = g.set.adblock;
+    const auto allowed = g.set.adsAllowed;
     Json v = m[L"v"];
     if (Json* h = v.Find(L"home")) if (!Trim(h->s).empty()) { std::wstring u = FixUrl(h->s); if (!u.empty()) h->s = u; }
     g.set.FromJson(v);
     g.set.Save();
     if (theme != g.set.theme || track != g.set.tracking) ApplyProfileSettings();
+    if (ads != g.set.adblock || allowed != g.set.adsAllowed) SyncAdblock();
     for (auto& x : g.windows) {
       x->Colors();
       for (auto& k : x->tabs) {

@@ -66,6 +66,7 @@ struct Profile {
   Bookmarks bookmarks;
   std::vector<ExtInfo> exts;
   std::map<std::wstring, HBITMAP> icons;  // site pictures by host
+  int adJob = 0;                          // counts the ad blocker's changes: see adblock.cpp
   bool synced = false;                    // settings and extensions have been handed to the engine
   enum { Gone, Restoring, Ready } cookies = Gone;  // the session's cookies: see cookies.cpp
   std::vector<std::function<void()>> whenCookies;
@@ -92,7 +93,7 @@ struct Suggestion {
 };
 
 enum Hit {
-  HNone, HTab, HTabClose, HTabSound, HNewTab, HMin, HMax, HClose, HBack, HForward, HReload, HHome, HOmni, HLock, HStar, HStore,
+  HNone, HTab, HTabClose, HTabSound, HNewTab, HMin, HMax, HClose, HBack, HForward, HReload, HHome, HOmni, HLock, HStar, HShield, HStore,
   HExt, HPuzzle, HMemory, HAvatar, HMenu, HBookmark, HBookmarkMore, HTile, HRetry, HNtpLink, HFindNext, HFindPrev, HFindClose
 };
 struct Hot { RECT r; Hit h; int i; };
@@ -278,6 +279,14 @@ void WithProfile(Profile* p, std::function<void(ICoreWebView2Profile*)> f);
 void SyncProfile(Profile* p);                            // once per run: settings, and any extension the engine has lost
 void ApplyProfileSettings();
 bool ReadManifest(const std::wstring& dir, ExtInfo& e, std::wstring& err);
+// Runs `f` with the engine's side of an extension, or null if it hasn't got it.
+void WithEngineExt(Profile* p, const std::wstring& id, std::function<void(ICoreWebView2BrowserExtension*)> f);
+
+// adblock.cpp
+bool AdsAllowed(const std::wstring& url);                 // by the person, on this page's site
+void SwitchAds(Tab* t);
+void SyncAdblock(Profile* p, std::function<void()> done);
+void SyncAdblock();                                       // after a change in the settings
 
 // import.cpp
 Json ScanChrome();

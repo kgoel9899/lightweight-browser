@@ -33,6 +33,7 @@ start and run pages at about the same speed.
 - Import of bookmarks and history from Chrome
 - Profiles, incognito windows, bookmarks, history, downloads, find, print, zoom, full screen, developer tools
 - Saved passwords and signing in to websites
+- An ad and tracker blocker, with a shield in the address bar to switch it off for one site
 - A memory saver you can tune, with a list of sites that stay awake
 
 | | |

@@ -9,7 +9,7 @@ LIBS     = -lgdiplus -lcomctl32 -lcomdlg32 -ldwmapi -lmsimg32 -lshlwapi -lshell3
 STRIP    = -s
 OUT      = build
 WV2      = third_party/webview2
-SRC      = app window tabs cookies omnibox find menus pages extensions import crx store gfx util json wv2
+SRC      = app window tabs cookies omnibox find menus pages extensions adblock import crx store gfx util json wv2
 OBJ      = $(SRC:%=$(OUT)/%.o) $(OUT)/loader.o $(OUT)/res.o
 
 all: $(OUT)/Feather.exe
@@ -19,7 +19,7 @@ $(OUT)/%.o: src/%.cpp $(wildcard src/*.h) | $(OUT)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 $(OUT)/loader.o: $(WV2)/WebView2Loader.cpp | $(OUT)      # third-party code: built quietly
 	$(CXX) -std=c++17 -O2 -w -DUNICODE -D_UNICODE -c $< -o $@
-$(OUT)/res.o: src/app.rc src/app.manifest src/app.ico ../shared/pages.html ../shared/popup.js | $(OUT)
+$(OUT)/res.o: src/app.rc src/app.manifest src/app.ico ../shared/pages.html ../shared/popup.js ../shared/adblock.zip | $(OUT)
 	$(WINDRES) -I src src/app.rc -O coff -o $@
 $(OUT)/Feather.exe: $(OBJ)
 	$(CXX) -o $@ $(OBJ) $(LDFLAGS) $(LIBS)

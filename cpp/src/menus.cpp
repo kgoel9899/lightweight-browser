@@ -92,6 +92,8 @@ void Window::MainMenu(POINT at) {
   e.Add(L"Import from Chrome\x2026", [w] { OpenOwn(w, L"import"); });
   m.Sub(L"&Extensions", e);
   m.Add(L"&Clear browsing data\x2026\tCtrl+Shift+Del", [w] { OpenOwn(w, L"clear"); });
+  if (active && !incognito && Starts(active->url, L"http") && g.set.adblock)
+    m.Add(L"Bloc&k ads on this site", [w] { if (w->active) SwitchAds(w->active); }, true, !AdsAllowed(active->url));
   m.Line();
   Menu z(m);
   double f = 1;

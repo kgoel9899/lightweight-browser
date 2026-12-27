@@ -81,6 +81,8 @@ struct Settings {
   bool showMemory = true;
   std::vector<std::wstring> neverSleep;  // hosts
   int tracking = 2;                  // 1 basic, 2 balanced, 3 strict
+  bool adblock = true;               // ads and trackers: see adblock.cpp
+  std::vector<std::wstring> adsAllowed;  // sites where they may stay
   int theme = 0;                     // 0 follow Windows, 1 light, 2 dark
   bool passwords = true;
 

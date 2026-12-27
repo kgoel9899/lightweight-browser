@@ -241,15 +241,18 @@ fn change_settings(mut v: Value) {
     if !home.is_empty() {
         v["home"] = home.into();
     }
-    let (engine_too, passwords) = {
+    let (engine_too, ads_too, passwords) = {
         let mut s = app().set.borrow_mut();
-        let old = (s.theme, s.tracking);
+        let (old, ads) = ((s.theme, s.tracking), (s.adblock, s.ads_allowed.clone()));
         s.update(&v);
         s.save();
-        (old != (s.theme, s.tracking), s.passwords)
+        (old != (s.theme, s.tracking), ads != (s.adblock, s.ads_allowed.clone()), s.passwords)
     };
     if engine_too {
         extensions::apply_settings();
+    }
+    if ads_too {
+        crate::adblock::sync_all();
     }
     for w in app().windows() {
         w.pick_colors();
