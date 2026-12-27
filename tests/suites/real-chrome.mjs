@@ -8,9 +8,10 @@ const text = '((document.querySelector("main")||{}).innerText||"")';
 export default async ({ local }) => {
   const dir = join(local, 'chrome'), prof = join(dir, 'Default');
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  const c = spawn(chrome, ['--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=9333', '--remote-allow-origins=*', 'http://localhost:8123/a.html', 'http://localhost:8123/b.html', 'chrome://settings/appearance'], { stdio: 'ignore' });
+  const c = spawn(chrome, ['--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=9333', '--remote-allow-origins=*', 'http://localhost:8123/a.html', 'http://localhost:8123/b.html'], { stdio: 'ignore' });
   await sleep(5000);
   // Changed on Chrome's settings page, through the calls that page makes itself.
+  await fetch('http://127.0.0.1:9333/json/new?chrome://settings/appearance', { method: 'PUT' }); await sleep(3000);
   let p = await attach(t => /^chrome:\/\/settings/.test(t.url), 9333);
   const set = { 'browser.show_home_button': true, 'homepage_is_newtabpage': false, homepage: 'https://example.com/home', 'bookmark_bar.show_on_all_tabs': true, 'search.suggest_enabled': false,
     'session.restore_on_startup': 4, 'session.startup_urls': ['https://example.com/start'], 'browser.theme.color_scheme2': 1, 'browser.theme.color_scheme': 1 };
