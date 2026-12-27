@@ -3,11 +3,15 @@ on:
   push:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'licenses/**', 'android/**', '.github/workflows/android.yml']
-  workflow_dispatch:
+  workflow_dispatch:   # the slow comparisons, only when asked for
+    inputs:
+      what:
+        description: Which ones
+        default: '["memory", "speed", "saver", "real-chrome", "real-sites"]'
 permissions:
   contents: read
 concurrency:
-  group: test-${{ github.ref }}
+  group: test-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true   # only the newest push is worth testing
 jobs:
   build:
@@ -24,6 +28,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: 'feather-${{ matrix.version }}', path: '${{ matrix.version }}/build/*.exe' }
   test:
+    if: github.event_name == 'push'
     needs: build
     strategy:
       fail-fast: false
@@ -67,13 +72,6 @@ jobs:
       - name: Install, run the installed copy, uninstall
         if: ${{ !cancelled() }}
         run: ./tests/installer.ps1 ${{ matrix.version }}/build/${{ matrix.id }}-Setup-1.0.0.exe ${{ matrix.id }}
-      # These two take as long as everything else together, so they only run when asked for.
-      - name: Memory against Chrome
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
-        run: node tests/compare-memory.mjs $env:FEATHER
-      - name: Speed against Chrome
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
-        run: node tests/compare-speed.mjs $env:FEATHER
       - name: Unit tests
         if: ${{ !cancelled() && matrix.version == 'rust' }}
         run: cargo test --manifest-path rust/Cargo.toml
@@ -83,8 +81,44 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: 'test-images-${{ matrix.version }}', path: tests/out, if-no-files-found: ignore }
+  # Against the installed Google Chrome, Brave and real websites.
+  compare:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        what: ${{ fromJSON(inputs.what || '[]') }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: feather-cpp, path: cpp/build }
+      - uses: actions/download-artifact@v4
+        with: { name: feather-rust, path: rust/build }
+      - name: Brave
+        if: matrix.what == 'saver'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download -R brave/brave-browser -p BraveBrowserStandaloneSilentSetup.exe
+          Start-Process ./BraveBrowserStandaloneSilentSetup.exe   # it stays around as long as Brave runs
+          $exe = "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe", "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\Application\brave.exe"
+          for ($n = 0; $n -lt 60 -and -not (Get-ChildItem $exe -ErrorAction SilentlyContinue); $n++) { Start-Sleep 2 }
+          Start-Sleep 20; Get-Process brave* -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-ChildItem $exe -ErrorAction SilentlyContinue | % { "$_ $($_.VersionInfo.ProductVersion)" }
+      - if: ${{ !startsWith(matrix.what, 'real') }}
+        run: node tests/compare-${{ matrix.what }}.mjs $PWD\cpp\build\Feather.exe
+      - if: startsWith(matrix.what, 'real')
+        run: $env:FEATHER = "$PWD\cpp\build\Feather.exe"; node tests/run.mjs ${{ matrix.what }}
+      - if: ${{ !cancelled() && matrix.what == 'real-chrome' }}
+        run: $env:FEATHER = "$PWD\rust\build\FeatherRust.exe"; $env:FEATHER_CLASS = "FeatherRustWindow"; node tests/run.mjs ${{ matrix.what }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'test-images-${{ matrix.what }}', path: tests/out, if-no-files-found: ignore }
   # The Microsoft Store package of the C++ version.
   store:
+    if: github.event_name == 'push'
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
@@ -108,9 +142,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: 'test-images-store', path: tests/out, if-no-files-found: ignore }
-  # Keeps the newest screenshots and figures on their own branch, so they can be opened on GitHub.
+  # Keeps the newest screenshots and figures on a branch of their own (comparisons on another), so they can be opened on GitHub.
   images:
-    needs: [test, store]
+    needs: [test, store, compare]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -123,5 +157,5 @@ jobs:
       - run: |
           git config user.name "${{ github.event.head_commit.author.name || github.actor }}"
           git config user.email "${{ github.event.head_commit.author.email || format('{0}@users.noreply.github.com', github.actor) }}"
-          git checkout --orphan test-images && git rm -rfq --cached . && git add images
-          git commit -qm "Test images from ${GITHUB_SHA::7}" && git push -f origin test-images
+          git checkout --orphan pictures && git rm -rfq --cached . && git add images
+          git commit -qm "Test images from ${GITHUB_SHA::7}" && git push -f origin pictures:${{ github.event_name == 'push' && 'test-images' || 'compare-images' }}
