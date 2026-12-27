@@ -61,11 +61,12 @@ jobs:
       - name: Install, run the installed copy, uninstall
         if: ${{ !cancelled() }}
         run: ./tests/installer.ps1 ${{ matrix.version }}/build/${{ matrix.id }}-Setup-1.0.0.exe ${{ matrix.id }}
+      # These two take as long as everything else together, so they only run when asked for.
       - name: Memory against Chrome
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
         run: node tests/compare-memory.mjs $env:FEATHER
       - name: Speed against Chrome
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
         run: node tests/compare-speed.mjs $env:FEATHER
       - name: Unit tests
         if: ${{ !cancelled() && matrix.version == 'rust' }}

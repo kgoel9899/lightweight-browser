@@ -25,7 +25,9 @@ const deep = 'const all=[];(function w(r){for(const e of r.querySelectorAll("*")
 // saver: 2 is Memory Saver on, aggressiveness 2 is Maximum. Without it the browser keeps its own defaults.
 async function chromium(name, exe, saver) {
   const d = dir('other-'), short = name.split(/\W/)[0].toLowerCase();
-  if (saver) writeFileSync(join(d, 'Local State'), JSON.stringify({ performance_tuning: { high_efficiency_mode: { state: 2, aggressiveness: 2 } } }));
+  const state = { internal_only_uis_enabled: true };   // chrome://discards is closed without this
+  if (saver) state.performance_tuning = { high_efficiency_mode: { state: 2, aggressiveness: 2 } };
+  writeFileSync(join(d, 'Local State'), JSON.stringify(state));
   const p = spawn(exe, ['--user-data-dir=' + d, '--no-first-run', '--no-default-browser-check', '--disable-default-apps', ...port, ...pages], { stdio: 'ignore' });
   await sleep(45000); await ui.key('ctrl+1', 4000); note(name, '10 tabs, just opened', p.pid);
   await sleep(135000); note(name, '3 minutes later', p.pid);

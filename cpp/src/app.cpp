@@ -265,13 +265,15 @@ void CloseWindowNow(Window* w) {
   ShowWindow(w->hwnd, SW_HIDE);
   // Never from inside an event of one of its pages: see CloseLater.
   HWND h = w->hwnd;
-  Post([h] { if (IsWindow(h)) DestroyWindow(h); });
+  auto destroy = [h] { if (IsWindow(h)) DestroyWindow(h); };
+  if (g.quitting) KeepAllCookies(destroy); else Post(destroy);
 }
 
 void Quit() {
   SaveSession();
   g.quitting = true;
-  while (!g.windows.empty()) DestroyWindow(g.windows.back()->hwnd);
+  for (auto& w : g.windows) ShowWindow(w->hwnd, SW_HIDE);
+  KeepAllCookies([] { while (!g.windows.empty()) DestroyWindow(g.windows.back()->hwnd); });
 }
 
 // ---------------------------------------------------------------- command line and single instance
@@ -332,6 +334,10 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     case WM_TIMER:
       if (wp == kTick) MemoryTick();
+      if (wp == kTick && !g.quitting) {  // every half minute while Feather is in front
+        static int n = 0;
+        if (FindWindowOf(GetForegroundWindow()) && ++n % 6 == 0) KeepAllCookies();
+      }
       if (wp == kSave && g.sessionDirty && !g.quitting) SaveSession();
       return 0;
     case WM_COPYDATA: {

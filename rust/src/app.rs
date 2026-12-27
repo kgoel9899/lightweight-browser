@@ -36,6 +36,7 @@ pub struct Profile {
     pub bookmarks: RefCell<Bookmarks>,
     pub exts: RefCell<Vec<ExtInfo>>,
     pub synced: Cell<bool>, // settings and extensions have been handed to the engine
+    pub cookies: crate::cookies::Kept,
     icons: RefCell<HashMap<String, Option<Rc<Picture>>>>, // site pictures by host
 }
 
@@ -213,6 +214,7 @@ impl App {
             bookmarks: RefCell::new(Bookmarks::open(dir.join("bookmarks.json"))),
             exts: RefCell::new(extensions::load(&dir)),
             synced: Cell::new(false),
+            cookies: Default::default(),
             icons: RefCell::default(),
             dir,
         });
@@ -374,18 +376,24 @@ impl App {
         let h = w.hwnd();
         let _ = unsafe { ShowWindow(h, SW_HIDE) };
         // Never from inside an event of one of its pages: see `post`.
-        post(move || {
+        let destroy = move || {
             if unsafe { IsWindow(Some(h)) }.as_bool() {
                 let _ = unsafe { DestroyWindow(h) };
             }
-        });
+        };
+        if self.quitting.get() { crate::cookies::keep_all(destroy) } else { post(destroy) }
     }
     pub fn quit(&self) {
         self.save_session();
         self.quitting.set(true);
         for w in self.windows() {
-            let _ = unsafe { DestroyWindow(w.hwnd()) };
+            let _ = unsafe { ShowWindow(w.hwnd(), SW_HIDE) };
         }
+        crate::cookies::keep_all(|| {
+            for w in app().windows() {
+                let _ = unsafe { DestroyWindow(w.hwnd()) };
+            }
+        });
     }
 }
 

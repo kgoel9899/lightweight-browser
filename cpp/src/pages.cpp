@@ -144,7 +144,7 @@ static void Clear(int tab, Profile* p, const Json& m) {
       kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY | COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY;
       if (!since) { RemoveTree(Join(p->dir, L"Icons")); for (auto& i : p->icons) if (i.second) DeleteObject(i.second); p->icons.clear(); }
     }
-    if (s == L"cookies") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE;
+    if (s == L"cookies") { kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE; ForgetCookies(p); }
     if (s == L"cache") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE;
     if (s == L"passwords") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE;
     if (s == L"autofill") kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL;

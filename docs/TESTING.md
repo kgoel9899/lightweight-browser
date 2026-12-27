@@ -20,6 +20,9 @@ page. Screenshots and figures from the newest run are on the
 | `compare-speed.mjs` | start-up time and a small page benchmark in both |
 | `cargo test` | addresses, history, bookmarks, settings, extension packages |
 
+The two comparisons with Chrome run only when you start the workflow by hand (*Actions > Build and test on Windows > Run
+workflow*), because they take as long as everything else together.
+
 ## Run them yourself
 
 On Windows, with Node 22 or newer and nothing else needing the keyboard for a few minutes:

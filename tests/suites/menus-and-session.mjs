@@ -21,6 +21,7 @@ export default async ({ start, ended }) => {
   await ui.rightClick(...await ui.tab(2)); await ui.key('p'); await sleep(500); await ui.shot('pinned');
   await ui.key('ctrl+1'); await title('a pinned tab goes first', 'Page A');
   // Closing and starting again
+  let p = await attach(t => /8123\/(a.html)?$/.test(t.url)); await p.eval('document.cookie = "session=kept"'); p.close();
   await sleep(16000); // the session is written every 15 seconds; this also proves that closing isn't the only time
   await ui.key('ctrl+shift+w', 500); await soon('closing the last window ends the browser', async () => ended(), undefined, 15000);
   for (let i = 0; i < 60 && await targets().then(() => true, () => false); i++) await sleep(250); // the old engine is still closing
@@ -28,6 +29,7 @@ export default async ({ start, ended }) => {
   await soon('it starts again', async () => (await targets().catch(() => [])).some(t => t.url.includes('8123')), undefined, 30000);
   await ui.front(); await title('with the tab that was in front', 'Page A');
   check('without loading the others', (await ui.pages()).length === 1, await ui.pages());
+  p = await attach(t => /8123\/(a.html)?$/.test(t.url)); check('websites remember what they knew', /session=kept/.test(await p.eval('document.cookie')), await p.eval('document.cookie')); p.close();
   await ui.key('ctrl+2'); await title('they open when picked', 'Page B');
   await attach(t => t.url.endsWith('/b.html')); await ui.shot('session');
 };

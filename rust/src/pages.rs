@@ -327,7 +327,10 @@ fn clear(tab: i32, p: &Rc<Profile>, m: &Value) {
                 }
                 COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0 | COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0
             }
-            "cookies" => COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE.0,
+            "cookies" => {
+                crate::cookies::forget(p);
+                COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE.0
+            }
             "cache" => COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0,
             "passwords" => COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE.0,
             "autofill" => COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL.0,

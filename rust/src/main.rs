@@ -1,6 +1,7 @@
 //! Feather: a small, fast web browser for Windows, written in Rust.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 mod app;
+mod cookies;
 mod crx;
 mod engine;
 mod extensions;
@@ -113,6 +114,7 @@ unsafe extern "system" fn message_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
         WM_TIMER => {
             if wp.0 == TICK {
                 memory::tick();
+                cookies::tick();
             } else if wp.0 == SAVE && app().session_dirty.get() && !app().quitting.get() {
                 app().save_session();
             }

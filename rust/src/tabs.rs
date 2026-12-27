@@ -16,7 +16,7 @@ use crate::app::*;
 use crate::gfx::{Picture, rgb};
 use crate::util::*;
 use crate::window::Window;
-use crate::{extensions, find, keys, pages};
+use crate::{cookies, extensions, find, keys, pages};
 use crate::{on, once};
 
 /// Where a tab is in its life. Only `Live` and `Asleep` tabs have a web page in memory.
@@ -149,10 +149,16 @@ impl Tab {
     /// The engine crashes if a view is closed while one of its own events is being handled (Ctrl+W typed in a
     /// page is one), so views always close from the message loop.
     fn close_view(&self) {
-        self.web.take();
+        let last = cookies::last_page(self);
+        let web = self.web.take();
         if let Some(c) = self.ctrl.take() {
             let _ = unsafe { c.SetIsVisible(false) };
-            post(move || drop(unsafe { c.Close() }));
+            let close = move || post(move || drop(unsafe { c.Close() }));
+            match (last, web) {
+                // The engine goes with it, and the session's cookies with the engine.
+                (Some(p), Some(web)) => post(move || cookies::keep(&p, &web, close)),
+                _ => close(),
+            }
         }
     }
     /// Frees the page and keeps the tab.
@@ -274,7 +280,11 @@ fn view_ready(id: i32, r: windows::core::Result<()>, c: Option<ICoreWebView2Cont
         // first address once a second one opens, and "back" would miss it. So ask the empty page for an answer first.
         let ready = once!(ExecuteScriptCompletedHandler, |_, _| {
             if let Some(t) = app().tab(id).filter(|t| t.has_page()) {
-                open_pending(&t);
+                cookies::restore(&t, move || {
+                    if let Some(t) = app().tab(id).filter(|t| t.has_page()) {
+                        open_pending(&t);
+                    }
+                });
             }
         });
         if unsafe { web.ExecuteScript(w!("1"), ready) }.is_err() {

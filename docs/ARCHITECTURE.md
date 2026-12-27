@@ -31,6 +31,7 @@ smooth shapes, no framework. An empty tab is a drawing, not a web page, so it ne
 | address bar, find bar, menus | `omnibox.cpp`, `find.cpp`, `menus.cpp` | `omnibox.rs`, `find.rs`, `menus.rs` |
 | extensions, `.crx` packages | `extensions.cpp`, `crx.cpp` | `extensions.rs`, `crx.rs` |
 | import from Chrome | `import.cpp` | `import.rs` |
+| cookies that end with a session | `cookies.cpp` | `cookies.rs` |
 | settings, history, bookmarks | `store.cpp`, `json.cpp` | `store.rs` |
 | the browser's own pages | `pages.cpp` | `pages.rs` |
 

@@ -44,7 +44,7 @@ settings(){on['settings']=m=>{S=m.v;const eng={'https://www.google.com/search?q=
  row('Always keep these sites awake','For chat or music sites that must keep running.',never),
  tick('showMemory','Show memory use in the toolbar'),
  el('h2',{},'Start'),
- tick('restore','Open the tabs from last time','Only the tab in front loads. The others wait until you pick them.'),
+ tick('restore','Open the tabs from last time','Only the tab in front loads. The others wait until you pick them. Websites also remember more, such as sign-ins and \u201cI\u2019m not a robot\u201d checks.'),
  row('Home page','Opened by the home button and Alt+Home.',home),tick('homeButton','Show the home button'),tick('bookmarksBar','Always show the bookmarks bar'),
  row('Default browser','Windows asks you to confirm this in its own settings.',el('button',{onclick:()=>send('default')},'Make default')),
  el('h2',{},'Search and privacy'),

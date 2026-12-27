@@ -67,6 +67,9 @@ struct Profile {
   std::vector<ExtInfo> exts;
   std::map<std::wstring, HBITMAP> icons;  // site pictures by host
   bool synced = false;                    // settings and extensions have been handed to the engine
+  enum { Gone, Restoring, Ready } cookies = Gone;  // the session's cookies: see cookies.cpp
+  std::vector<std::function<void()>> whenCookies;
+  std::string cookieText;                 // as last written
 
   HBITMAP IconFor(const std::wstring& url);
   void SaveIcon(const std::wstring& url, const std::string& png);
@@ -211,6 +214,14 @@ Profile* FindProfile(const std::wstring& id);
 void SaveProfiles();
 void SaveSession();
 bool RestoreSession();
+
+// cookies.cpp: the cookies that end with a session, kept like last time's tabs
+bool LastPage(Tab* t);   // is it the only page its profile has open?
+void KeepCookies(Profile* p, ICoreWebView2* web, std::function<void()> then);
+void RestoreCookies(Tab* t, std::function<void()> then);
+void ForgetCookies(Profile* p);
+void KeepAllCookies();
+void KeepAllCookies(std::function<void()> then);
 void WithEngine(std::function<void()> f);
 Window* NewWindow(Profile* p, bool incognito, const RECT* where = nullptr);
 Window* FindWindowOf(HWND h);

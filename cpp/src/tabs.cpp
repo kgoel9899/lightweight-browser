@@ -16,7 +16,16 @@ static void CloseLater(Tab* t) {
   if (t->ctrl) {
     ComPtr<ICoreWebView2Controller> c = t->ctrl;
     c->put_IsVisible(FALSE);
-    Post([c] { c->Close(); });
+    if (t->win && LastPage(t)) {  // the engine goes with it, and the session's cookies with the engine
+      ComPtr<ICoreWebView2> web = t->web;
+      std::wstring pid = t->win->profile->id;
+      Post([c, web, pid] {
+        auto close = [c] { Post([c] { c->Close(); }); };
+        if (Profile* p = FindProfile(pid)) KeepCookies(p, web.Get(), close); else close();
+      });
+    } else {
+      Post([c] { c->Close(); });
+    }
   }
   t->ctrl.Reset();
   t->web.Reset();
@@ -88,7 +97,7 @@ static void CreateView(Tab* t, ComPtr<ICoreWebView2NewWindowRequestedEventArgs> 
           // first address once a second one opens, and "back" would miss it. So ask the empty page for an answer first.
           if (!args && FAILED(t->web->ExecuteScript(L"1", Cb<ICoreWebView2ExecuteScriptCompletedHandler>([id](HRESULT, LPCWSTR) {
                 Tab* t = TabById(id);
-                if (t && t->web) OpenPending(t);
+                if (t && t->web) RestoreCookies(t, [id] { Tab* t = TabById(id); if (t && t->web) OpenPending(t); });
               }).Get()))) OpenPending(t);
           if (!t->win->incognito && !t->own) SyncProfile(t->win->profile);
           t->win->Layout();
