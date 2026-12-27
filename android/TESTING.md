@@ -5,6 +5,9 @@ tap, type and press Back as a person would, then look at the screen and, through
 build, screenshots and figures are on the
 [`android-test-images` branch](https://github.com/kgoel9899/lightweight-browser/tree/android-test-images/images).
 
+On 27 December 2026 all 58 checks passed on Android 16 and on Android 9, the oldest version that Feather runs on. The
+signed file from [`release`](release) was installed and started on both.
+
 | Part | What it checks |
 |---|---|
 | pages | typing an address, links, links that open a new tab, Back all the way out, Forward |
