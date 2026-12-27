@@ -23,10 +23,11 @@ done
 adb() { timeout 60 "$sdk/platform-tools/adb" "$@"; }
 if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]; then echo "The emulator didn't start"; tail -40 /tmp/emulator.log; exit 1; fi
 # A freshly made phone is busy for a while. Wait until it has calmed down, and keep its "isn't responding" boxes away.
-adb shell 'settings put global hide_error_dialogs 1; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0'
+adb root > /dev/null || true; sleep 2; adb wait-for-device || true
+adb shell 'settings put global hide_error_dialogs 1; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0' || true
 for _ in $(seq 24); do
-  load=$(adb shell cat /proc/loadavg | cut -d. -f1)
+  load=$(adb shell cat /proc/loadavg 2>/dev/null | cut -d. -f1 || true)
   [ "${load:-9}" -lt 4 ] && break
   sleep 5
 done
-echo "Android $api is up, load $(adb shell cat /proc/loadavg)"
+echo "Android $api is up, load ${load:-unknown}"
