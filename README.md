@@ -60,11 +60,16 @@ And [on Android](android/README.md):
 
 ## Get it
 
-Open the newest green run under [Actions](https://github.com/kgoel9899/lightweight-browser/actions) and download
-`feather-cpp` or `feather-rust` under Artifacts. The installer isn't signed yet, so Windows warns about it:
-[how to give Feather to friends](docs/SHARING.md) explains what to click and how to get rid of the warning.
+| | Download | For |
+|---|---|---|
+| **Feather** | [Feather-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/releases/latest/download/Feather-Setup-1.0.0.exe) | Windows 10 and 11, 64-bit. Pick this one if you're not sure. |
+| Feather Rust | [FeatherRust-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/releases/latest/download/FeatherRust-Setup-1.0.0.exe) | The same browser, written in Rust |
+| Feather for Android | [Feather-1.0.0.apk](https://github.com/kgoel9899/lightweight-browser/releases/latest/download/Feather-1.0.0.apk) | Android 9 and newer ([how to install it](android/INSTALL.md)) |
 
-The two versions can be installed side by side. Each keeps its own data.
+The installer isn't signed yet, so Windows says "Windows protected your PC". Click **More info**, then **Run anyway**.
+[How to give Feather to friends](docs/SHARING.md) explains the warning, and [all versions](https://github.com/kgoel9899/lightweight-browser/releases) are on one page.
+
+The two Windows versions can be installed side by side. Each keeps its own data.
 
 ## Build it
 
