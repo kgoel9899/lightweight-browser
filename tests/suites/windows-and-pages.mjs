@@ -42,4 +42,10 @@ export default async () => {
     await soon('... with its content', () => p.eval('document.querySelector("main").innerText.length > 40'), undefined, 8000);
     await sleep(600); await ui.shot('page-' + page);
   }
+  // The address field follows the theme at once, also while the keyboard is in the page.
+  await ui.go('feather://settings', 1500); p = await attach(t => t.url.endsWith('/settings')); await ui.tap(p, 'h1');
+  const [left, top] = await ui.rect(), light = async () => parseInt((await ui.pixel(left + 500, top + 62)).slice(0, 2), 16) > 128;
+  await p.eval('set("theme",2)'); await soon('the dark theme reaches the address field', async () => !await light(), () => ui.pixel(left + 500, top + 62), 5000); await ui.shot('dark');
+  await p.eval('set("theme",1)'); await soon('... and the light one too', light, () => ui.pixel(left + 500, top + 62), 5000);
+  await p.eval('set("theme",0)');
 };

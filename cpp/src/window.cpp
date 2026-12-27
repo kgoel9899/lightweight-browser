@@ -177,6 +177,7 @@ void Window::Colors() {
   th = MakeTheme(dark, incognito);
   BOOL d = th.dark;
   if (hwnd) DwmSetWindowAttribute(hwnd, 20 /* dark title bar */, &d, sizeof d);
+  for (HWND h : {edit, findEdit}) if (h) InvalidateRect(h, nullptr, TRUE);
 }
 
 void Window::Redraw(bool all) {

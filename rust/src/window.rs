@@ -178,6 +178,9 @@ impl Window {
         self.theme.set(t);
         let dark = BOOL::from(t.dark);
         let _ = unsafe { DwmSetWindowAttribute(self.hwnd(), DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const BOOL as *const _, 4) };
+        for e in [self.edit(), self.find.edit.get()].into_iter().filter(|e| !e.is_invalid()) {
+            let _ = unsafe { InvalidateRect(Some(e), None, true) };
+        }
     }
 
     /// Asks Windows to draw again: only the tabs and toolbar, or everything.

@@ -28,6 +28,7 @@ if (process.platform === 'win32') {
     rclick: a => x(`mousemove ${a} click 3`),
     drag: a => { const [x1, y1, x2, y2] = a.split(' ').map(Number); x(`mousemove ${x1} ${y1} mousedown 1`); for (let i = 1; i <= 10; i++) x(`mousemove ${x1 + (x2 - x1) * i / 10 | 0} ${y1 + (y2 - y1) * i / 10 | 0} sleep 0.03`); x('mouseup 1'); },
     rect: () => { const g = Object.fromEntries(x('getactivewindow getwindowgeometry --shell').split('\n').map(l => l.split('='))); return `${g.X} ${g.Y} ${+g.X + +g.WIDTH}`; },
+    pixel: a => execSync(`import -window root -crop 1x1+${a.replace(' ', '+')} -depth 8 rgb:-`).toString('hex'),
     shot: f => execSync(`import -window root '${f}'`),
   };
   ask = async (cmd, arg = '') => run[cmd](arg);
@@ -55,6 +56,8 @@ export const ui = {
   async shield() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 160, top + 62); await sleep(800); },
   // The key, left of the shield, on a site with a saved password.
   async fillLogin() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 192, top + 62); await sleep(800); },
+  // The colour at a point of the screen, as rrggbb.
+  pixel: (x, y) => ask('pixel', `${x} ${y}`),
   shot: async name => { await ask('shot', out + name + '.png'); },
   async go(url, wait = 1500) { await ui.key('ctrl+l', 300); await ui.type(url, 100); await ui.key('Return', wait); },
   // A trusted click on an element, as a person would make.

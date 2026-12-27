@@ -70,6 +70,9 @@ public static class U {
     for (int i = 1; i <= 10; i++) { SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10); System.Threading.Thread.Sleep(30); }
     mouse_event(4, 0, 0, 0, IntPtr.Zero);
   }
+  public static string Pixel(int x, int y) {
+    using (var m = new Bitmap(1, 1)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(x, y, 0, 0, m.Size); var c = m.GetPixel(0, 0); return c.R.ToString("x2") + c.G.ToString("x2") + c.B.ToString("x2"); }
+  }
   public static void Shot(string file) {
     // FEATHER_SHOT=app leaves out the taskbar.
     var s = System.Windows.Forms.Screen.PrimaryScreen; var b = Environment.GetEnvironmentVariable("FEATHER_SHOT") == "app" ? s.WorkingArea : s.Bounds;
@@ -94,6 +97,7 @@ while ($null -ne ($l = [Console]::In.ReadLine())) {
       'click' { $p = $a.Split(' '); [U]::Click([int]$p[0], [int]$p[1]) }
       'rclick' { $p = $a.Split(' '); [U]::RightClick([int]$p[0], [int]$p[1]) }
       'drag'  { $p = $a.Split(' '); [U]::Drag([int]$p[0], [int]$p[1], [int]$p[2], [int]$p[3]) }
+      'pixel' { $p = $a.Split(' '); $r = [U]::Pixel([int]$p[0], [int]$p[1]) }
       'shot'  { [U]::Shot($a) }
     }
   } catch { $r = 'error: ' + $_.Exception.Message }
