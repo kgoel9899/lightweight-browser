@@ -121,10 +121,10 @@ pub fn sync(p: &Rc<Profile>, patience: u32, done: impl FnOnce() + 'static) {
                     if !ok || q.ad_job.get() != job {
                         return done(); // or the settings changed again meanwhile
                     }
+                    let pid = q.id.clone();
                     with_profile(&q, move |engine| {
                         let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
                         let path = HSTRING::from(dir.as_os_str());
-                        let pid = q.id.clone();
                         let added = once!(ProfileAddBrowserExtensionCompletedHandler, |r, _| {
                             match r {
                                 Ok(()) => tidy(&root, &name),

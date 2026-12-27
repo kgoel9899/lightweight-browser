@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: test-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true   # only the newest push is worth testing
+  cancel-in-progress: ${{ github.event_name == 'push' }}   # only the newest push is worth testing
 jobs:
   build:
     strategy:
