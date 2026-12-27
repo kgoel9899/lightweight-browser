@@ -1,7 +1,7 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ui, check, soon, attach, sleep } from '../lib/ui.mjs';
-const text = 'document.querySelector("main").innerText';
+const text = '((document.querySelector("main")||{}).innerText||"")';
 const read = f => JSON.parse(readFileSync(f, 'utf8'));
 export default async ({ chrome, local, seen }) => {
   await ui.go('feather://import', 1500);

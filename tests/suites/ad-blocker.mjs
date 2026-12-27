@@ -15,7 +15,7 @@ export default async () => {
   await soon('... and shows them', async () => await slot(await page()) !== 'none');
   await ui.go('feather://settings', 1500);
   p = await attach(t => t.url.endsWith('/settings'));
-  check('the settings list the site', await p.eval('document.querySelector("[aria-label=\\"Sites where ads are allowed\\"]").value') === 'localhost');
+  await soon('the settings list the site', async () => await p.eval('(document.querySelector("[aria-label=\\"Sites where ads are allowed\\"]")||{}).value') === 'localhost');
   await p.eval('document.getElementById("adblock").scrollIntoView({block:"center"})'); await sleep(300); await ui.shot('ad-blocker-settings');
   await p.eval('document.getElementById("adblock").click()');
   await ui.key('ctrl+t'); await ui.go('localhost:8123/a.html'); await sleep(1500);
