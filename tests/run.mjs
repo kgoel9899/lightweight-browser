@@ -23,7 +23,7 @@ const local = process.env.FEATHER_DATA_LOCAL || data;   // the same folder as th
 if (!process.env.KEEP) await rm(local, { recursive: true, force: true }).catch(() => {});
 mkdirSync(local, { recursive: true });
 const suites = process.argv.slice(2);
-writeFileSync(join(local, 'settings.json'), JSON.stringify({ showMemory: false, sleepAfter: suites.includes('memory-saver') ? 5 : 60 }));
+writeFileSync(join(local, 'settings.json'), JSON.stringify({ showMemory: false, sleepAfter: suites.includes('memory-saver') ? 5 : suites.includes('real-demo') ? 15 : 60 }));
 const chrome = await makeChrome(join(local, 'chrome'));
 const engine = '--remote-debugging-port=9222 --remote-allow-origins=* ' + (process.env.FEATHER_ENGINE_ARGS || '');
 setTimeout(async () => { console.log('took too long'); await Promise.race([ui.shot('error-timeout'), sleep(3000)]); process.exit(3); }, 240000).unref();

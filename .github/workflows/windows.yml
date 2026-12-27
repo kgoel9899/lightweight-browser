@@ -111,6 +111,12 @@ jobs:
         run: node tests/compare-saver.mjs $PWD\cpp\build\Feather.exe --ads
       - if: ${{ !startsWith(matrix.what, 'real') && matrix.what != 'ads' }}
         run: node tests/compare-${{ matrix.what }}.mjs $PWD\cpp\build\Feather.exe
+      - name: What the recording needs
+        if: matrix.what == 'real-demo'
+        run: |
+          pip install -q imageio-ffmpeg
+          "FFMPEG=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" >> $env:GITHUB_ENV
+          Set-DisplayResolution -Width 1280 -Height 800 -Force
       - if: startsWith(matrix.what, 'real')
         run: $env:FEATHER = "$PWD\cpp\build\Feather.exe"; node tests/run.mjs ${{ matrix.what }}
       - if: ${{ !cancelled() && matrix.what == 'real-chrome' }}

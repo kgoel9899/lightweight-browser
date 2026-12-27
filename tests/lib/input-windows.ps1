@@ -56,6 +56,13 @@ public static class U {
   // The inside of the front window on the screen: left, top, right.
   public static string Rect() { RC r, o = new RC(); var h = GetForegroundWindow(); GetClientRect(h, out r); ClientToScreen(h, ref o); return o.l + " " + o.t + " " + (o.l + r.r); }
   public static void Max(string cls) { foreach (var h in Tops(cls)) ShowWindow(h, 3); }
+  // Moves the pointer as a hand would, for the recording.
+  [StructLayout(LayoutKind.Sequential)] struct PT { public int x, y; }
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out PT p);
+  public static void Glide(int x, int y) {
+    PT p; GetCursorPos(out p);
+    for (int i = 1; i <= 25; i++) { double t = i / 25.0; t = t * t * (3 - 2 * t); SetCursorPos((int)(p.x + (x - p.x) * t), (int)(p.y + (y - p.y) * t)); System.Threading.Thread.Sleep(16); }
+  }
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
   public static void RightClick(int x, int y) { SetCursorPos(x, y); mouse_event(8, 0, 0, 0, IntPtr.Zero); mouse_event(16, 0, 0, 0, IntPtr.Zero); }
   public static void Drag(int x1, int y1, int x2, int y2) {
@@ -83,6 +90,7 @@ while ($null -ne ($l = [Console]::In.ReadLine())) {
       'front' { $r = [U]::Front($a) }
       'rect'  { $r = [U]::Rect() }
       'max'   { [U]::Max($a) }
+      'glide' { $p = $a.Split(' '); [U]::Glide([int]$p[0], [int]$p[1]) }
       'click' { $p = $a.Split(' '); [U]::Click([int]$p[0], [int]$p[1]) }
       'rclick' { $p = $a.Split(' '); [U]::RightClick([int]$p[0], [int]$p[1]) }
       'drag'  { $p = $a.Split(' '); [U]::Drag([int]$p[0], [int]$p[1], [int]$p[2], [int]$p[3]) }

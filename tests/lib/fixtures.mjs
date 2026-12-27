@@ -15,7 +15,7 @@ export function makeExtension(root, name, manifest, files) {
 }
 
 // Chrome's file of open tabs: "SNSS", a version, then changes, each a size, a kind and its data.
-function session(tabs) {
+export function session(tabs) {
   const int = n => { const b = Buffer.alloc(4); b.writeInt32LE(n); return b; };
   const pad = b => Buffer.concat([b, Buffer.alloc(-b.length & 3)]);
   const change = (kind, ...data) => { const d = Buffer.concat(data), h = Buffer.alloc(3); h.writeUInt16LE(d.length + 1); h[2] = kind; return Buffer.concat([h, d]); };
