@@ -2,7 +2,7 @@
 
 ## On yours
 
-1. Open `Feather-1.0.0.apk` on the phone.
+1. Open [`Feather-1.0.0.apk`](release/Feather-1.0.0.apk) on the phone.
 2. Android says that this source isn't allowed to install apps. Tap **Settings**, turn on **Allow from this source**,
    and go back. That's asked once for the app you opened the file with.
 3. Tap **Install**. If Play Protect asks to scan the app first, let it.

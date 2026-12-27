@@ -1,10 +1,25 @@
 # Feather for Android
 
 The same idea as Feather for Windows, for a phone: a small browser that gives memory back as soon as a tab doesn't need
-it. It needs Android 9 or newer.
+it. It needs Android 9 or newer, and the whole app is about 130 KB.
+
+![New tab page, a website, and the tab list](../docs/images/android/overview.png)
 
 - [Put it on your phone, and give it to friends](INSTALL.md)
 - [What was tested, and how much memory it uses](TESTING.md)
+
+With ten websites open for a while it used less than half of what Chrome did on the same emulator: 420 to 441 MB
+against 1,023 to 1,040 MB. [How that was measured](TESTING.md#memory), and what it doesn't show.
+
+- Tabs that come back after a restart, incognito tabs, and a list that shows which tabs use memory
+- One bar for addresses and searches, with suggestions from your tabs, bookmarks and history
+- Bookmarks with folders, brought in from Chrome or from Feather on Windows
+- History, downloads, find in page, desktop site, print or save as PDF, share, shortcuts on the Home screen
+- Light and dark theme, and a choice of search engine
+
+| | |
+|---|---|
+| ![Address bar, find in page, history](../docs/images/android/more.png) | ![Dark theme](../docs/images/android/dark.png) |
 
 ## How it's built
 

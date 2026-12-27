@@ -51,6 +51,11 @@ jobs:
           sudo mkdir -p /mnt/avd && sudo chown "$USER" /mnt/avd && df -h / /mnt
           [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail / | tail -1)" ] && export ANDROID_AVD_HOME=/mnt/avd
           android/tests/emulator.sh "$API" 3584
+      - name: The signed file installs and starts
+        run: |
+          adb install android/release/Feather-*.apk
+          adb shell am start -W -n io.github.kgoel9899.feather/.BrowserActivity | grep 'Status: ok'
+          sleep 3 && adb shell pidof io.github.kgoel9899.feather && adb uninstall io.github.kgoel9899.feather
       - run: adb install -r android/Feather-debug-signed.apk
       - name: Test on the device
         if: ${{ github.event_name == 'push' || inputs.memory == '0' }}
