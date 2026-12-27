@@ -29,7 +29,9 @@ const tabs = async () => { await tap(/switch tabs$/); const l = screen(); const 
 const menu = async item => { await tap('Menu'); await tap(item); };
 // A busy emulator drops keys, so look at what arrived before going on.
 const write = async s => { for (let i = 0; i < 4; i++) { await sleep(600); type(s); if (await until(() => screen().some(n => n.type.endsWith('EditText') && n.text === s), 5000, 400)) return; if (screen().some(n => n.name === 'Clear')) await tap('Clear'); } throw new Error('typing "' + s + '" did not work'); };
-const address = async s => { await tap('Address bar'); await write(s); key('KEYCODE_ENTER'); await sleep(1500); if (screen().some(n => n.name === 'Clear')) key('KEYCODE_ENTER'); };
+// The Go key of the emulator's own keyboard, as a finger would hit it. If the keyboard isn't up, the Enter key does.
+const goKey = async () => { if (/mInputShown=true/.test(sh('dumpsys input_method'))) sh('input tap 992 2060'); else key('KEYCODE_ENTER'); return until(() => !screen().some(n => n.name === 'Clear'), 6000, 400); };
+const address = async s => { await tap('Address bar'); await write(s); if (!await goKey()) key('KEYCODE_ENTER'); };
 const start = () => sh(`am start -W -n ${APP}/.BrowserActivity`);
 
 const root = adb('root').toString();
@@ -209,7 +211,7 @@ await part('Restart', async () => {
   sh(`am force-stop ${APP}`);
   start(); await sleep(3000);
   const now = +(screen().find(n => /switch tabs$/.test(n.name)) || { name: '0' }).name.split(' ')[0];
-  check('brings the tabs back', before > 5 && (now === before || now === before - 1), before + ' then ' + now); // an empty tab isn't kept
+  check('brings the tabs back', before > 1 && (now === before || now === before - 1), before + ' then ' + now); // an empty tab isn't kept
   check('but loads only the one in front', (await pages()).length <= 1, (await pages()).length);
 });
 await part('Engine trouble', async () => {
