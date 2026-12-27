@@ -124,7 +124,7 @@ pub enum Align {
 
 #[derive(Clone, Copy, PartialEq)]
 #[rustfmt::skip]
-pub enum Ic { Back, Forward, Reload, Stop, Home, Star, StarFull, Shield, ShieldOff, Puzzle, Dots, Plus, Close, Min, Max, Restore, Sound, Mute, Search, Lock, Warn, Page, Ghost, Folder, More, Feather, Clock }
+pub enum Ic { Back, Forward, Reload, Stop, Home, Star, StarFull, Key, Shield, ShieldOff, Puzzle, Dots, Plus, Close, Min, Max, Restore, Sound, Mute, Search, Lock, Warn, Page, Ghost, Folder, More, Feather, Clock }
 
 fn argb(c: COLORREF) -> u32 {
     0xFF00_0000 | (c.0 & 0xFF) << 16 | (c.0 & 0xFF00) | (c.0 >> 16 & 0xFF)
@@ -307,6 +307,12 @@ impl Canvas {
                     Ic::Star | Ic::StarFull => {
                         let s = [(8.0, 1.6), (9.9, 5.8), (14.4, 6.2), (11.0, 9.2), (12.0, 13.7), (8.0, 11.3), (4.0, 13.7), (5.0, 9.2), (1.6, 6.2), (6.1, 5.8)];
                         if ic == Ic::StarFull { solid(&s) } else { shape(&s) }
+                    }
+                    Ic::Key => {
+                        ring(1.8, 5.0, 6.0);
+                        line(7.8, 8.0, 14.2, 8.0);
+                        line(14.2, 8.0, 14.2, 11.0);
+                        line(11.4, 8.0, 11.4, 10.4);
                     }
                     Ic::Shield | Ic::ShieldOff => {
                         shape(&[(8.0, 1.6), (13.4, 3.6), (13.4, 8.2), (11.6, 11.8), (8.0, 14.4), (4.4, 11.8), (2.6, 8.2), (2.6, 3.6)]);

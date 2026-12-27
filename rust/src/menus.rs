@@ -349,7 +349,7 @@ impl Window {
         let m = Menu::new();
         if !w.incognito {
             m.add("Sign in to Google…", w.does(|w| drop(tabs::new_tab_from(w, "https://accounts.google.com/", true))));
-            m.add("Saved passwords and autofill", w.page("settings"));
+            m.add("Passwords", w.page("passwords"));
             m.line();
         }
         for p in app().profiles.borrow().iter() {
@@ -399,6 +399,14 @@ impl Window {
             m.note("(empty)");
         }
         m.run(self.hwnd(), at, false);
+    }
+
+    pub fn pick_menu(&self, items: Vec<(String, Action)>, at: POINT) {
+        let m = Menu::new();
+        for (name, f) in items {
+            m.add(&label(&name), f);
+        }
+        m.run(self.hwnd(), at, true);
     }
 
     /// The pages behind the back or forward button.

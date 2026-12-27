@@ -43,6 +43,13 @@ fn find(w: &Rc<Window>, dir: i32, from_page: bool) -> bool {
     !from_page
 }
 
+/// What the person last used on this site.
+pub fn apply_zoom(t: &Tab, w: &Window) {
+    let z = w.profile.zoom_for(&t.url.borrow());
+    if let Some(c) = t.ctrl().filter(|_| t.zoom.replace(z) != z) {
+        let _ = unsafe { c.SetZoomFactor(z) };
+    }
+}
 pub fn zoom(t: &Tab, dir: i32) {
     const STEPS: [f64; 17] = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0];
     let Some(c) = t.ctrl() else { return };
@@ -55,6 +62,19 @@ pub fn zoom(t: &Tab, dir: i32) {
     };
     t.zoom.set(to);
     let _ = unsafe { c.SetZoomFactor(to) };
+    let (host, Some(w)) = (url_host(&t.url.borrow()), t.win()) else { return };
+    if w.incognito || host.is_empty() {
+        return;
+    }
+    if let Some(o) = w.profile.zooms.borrow_mut().as_object_mut() {
+        if to == 1.0 { o.remove(&host) } else { o.insert(host.clone(), to.into()) };
+    }
+    w.profile.save_zooms();
+    for x in app().tabs().iter().filter(|x| x.id != t.id && url_host(&x.url.borrow()) == host) {
+        if let Some(v) = x.win().filter(|v| !v.incognito && v.profile.id == w.profile.id) {
+            apply_zoom(x, &v);
+        }
+    }
 }
 
 /// Windows' own "open file" box. `filter` is pairs of names and patterns, each ending in a zero.

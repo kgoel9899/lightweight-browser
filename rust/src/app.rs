@@ -35,6 +35,8 @@ pub struct Profile {
     pub history: RefCell<History>,
     pub bookmarks: RefCell<Bookmarks>,
     pub exts: RefCell<Vec<ExtInfo>>,
+    pub logins: crate::passwords::Known,
+    pub zooms: RefCell<Value>, // by site, as in Chrome
     pub ad_job: Cell<u32>, // counts the ad blocker's changes: see adblock.rs
     pub synced: Cell<bool>, // settings and extensions have been handed to the engine
     pub cookies: crate::cookies::Kept,
@@ -214,6 +216,8 @@ impl App {
             history: RefCell::new(History::open(dir.join("history.tsv"))),
             bookmarks: RefCell::new(Bookmarks::open(dir.join("bookmarks.json"))),
             exts: RefCell::new(extensions::load(&dir)),
+            logins: Default::default(),
+            zooms: RefCell::new(load_json(&dir.join("zoom.json")).filter(Value::is_object).unwrap_or(json!({}))),
             ad_job: Cell::new(0),
             synced: Cell::new(false),
             cookies: Default::default(),
@@ -278,13 +282,7 @@ impl App {
             let w = Window::open(p.clone(), false, false, Some(r), if j.truth("max", false) { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
             // Only the tab in front loads its page. The rest open when they're picked.
             for k in tabs {
-                let t = Tab::new(&w, &k.str("url"));
-                t.title.replace(k.str("title"));
-                t.pinned.set(k.truth("pinned", false));
-                t.state.set(if t.url().is_empty() { TabState::Empty } else { TabState::Freed });
-                t.rest_now();
-                t.icon.replace(p.icon_for(&t.url()));
-                w.tabs.borrow_mut().push(t);
+                add_resting(&w, &k.str("url"), &k.str("title")).pinned.set(k.truth("pinned", false));
             }
             let act = (n("active", 0).max(0) as usize).min(tabs.len() - 1);
             let front = w.tabs.borrow()[act].clone();
@@ -399,7 +397,24 @@ impl App {
     }
 }
 
+/// A tab that loads its page when it's picked.
+pub fn add_resting(w: &Rc<Window>, url: &str, title: &str) -> Rc<Tab> {
+    let t = Tab::new(w, url);
+    t.title.replace(title.into());
+    t.state.set(if url.is_empty() { TabState::Empty } else { TabState::Freed });
+    t.rest_now();
+    t.icon.replace(w.profile.icon_for(url));
+    w.tabs.borrow_mut().push(t.clone());
+    t
+}
+
 impl Profile {
+    pub fn zoom_for(&self, url: &str) -> f64 {
+        self.zooms.borrow()[url_host(url)].as_f64().filter(|z| (0.25..=5.0).contains(z)).unwrap_or(1.0)
+    }
+    pub fn save_zooms(&self) {
+        save_json(&self.dir.join("zoom.json"), &self.zooms.borrow());
+    }
     fn icon_file(&self, host: &str) -> PathBuf {
         let name: String = sha256(host.as_bytes())[..8].iter().map(|b| format!("{b:02x}")).collect();
         self.dir.join("Icons").join(name + ".png")

@@ -15,6 +15,7 @@ mod menus;
 mod omnibox;
 mod pages;
 mod paint;
+mod passwords;
 mod store;
 mod tabs;
 mod util;
@@ -95,7 +96,12 @@ fn open(a: &Args, first: bool) {
     }
     let fresh = w.is_none();
     let w = w.unwrap_or_else(|| g.new_window(&p, a.incognito));
-    if a.urls.is_empty() && !restored && (fresh || !first) {
+    let start = g.set.borrow().start_pages.clone();
+    if first && a.urls.is_empty() && !restored && !a.incognito && !start.is_empty() {
+        for (i, u) in start.iter().enumerate() {
+            tabs::new_tab(&w, u, i == 0);
+        }
+    } else if a.urls.is_empty() && !restored && (fresh || !first) {
         let home = g.set.borrow().home.clone();
         tabs::new_tab(&w, &home, true);
     }

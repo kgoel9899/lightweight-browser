@@ -347,8 +347,9 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
             let p = if own { th.page } else if th.dark { rgb(32, 33, 36) } else { rgb(255, 255, 255) }.0;
             let _ = c.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 255, R: p as u8, G: (p >> 8) as u8, B: (p >> 16) as u8 });
         }
-        if t.zoom.get() != 1.0 {
-            let _ = ctrl.SetZoomFactor(t.zoom.get());
+        let zoom = w.profile.zoom_for(&t.url.borrow());
+        if t.zoom.replace(zoom) != zoom || zoom != 1.0 {
+            let _ = ctrl.SetZoomFactor(zoom);
         }
     }
 
@@ -423,6 +424,7 @@ fn wire(t: &Rc<Tab>, w: &Rc<Window>, ctrl: &ICoreWebView2Controller, web: &ICore
             let old = t.url.replace(url.clone());
             if url_host(&old) != url_host(&url) {
                 t.icon.take();
+                keys::apply_zoom(t, w);
             }
             if t.fronts() {
                 if t.unfinished.borrow().is_none() {

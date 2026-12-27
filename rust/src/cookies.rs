@@ -40,7 +40,8 @@ fn file(p: &Profile) -> PathBuf {
     p.dir.join("session-cookies")
 }
 
-fn crypt(data: &[u8], seal: bool) -> Option<Vec<u8>> {
+/// For this Windows account, or back.
+pub fn crypt(data: &[u8], seal: bool) -> Option<Vec<u8>> {
     let i = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
     let mut o = CRYPT_INTEGER_BLOB::default();
     unsafe {

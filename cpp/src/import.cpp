@@ -368,65 +368,65 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
   std::vector<std::wstring> had;
   for (auto& e : p->exts) had.push_back(e.id);
   WithProfile(p, [=](ICoreWebView2Profile* e) {
-  LPWSTR path = nullptr;
-  if (e) e->get_ProfilePath(&path);
-  const std::wstring engine = Take(path);  // where the engine keeps what this profile's extensions save
-  Background([=] {
-    auto bm = std::make_shared<Json>();
-    auto rows = std::make_shared<std::vector<Row>>();
-    bool gotB = wantB && LoadJson(Join(prof, L"Bookmarks"), *bm);
-    bool gotH = wantH && ReadHistory(Join(prof, L"History"), *rows);
-    auto exts = std::make_shared<std::vector<Found>>();
-    if (!want.empty()) for (auto& f : FindExtensions(prof)) if (std::find(want.begin(), want.end(), f.id) != want.end()) exts->push_back(f);
-    if (!engine.empty()) for (auto& f : *exts) if (std::find(had.begin(), had.end(), f.id) == had.end()) CopyExtensionData(prof, engine, f.id);
-    auto set = std::make_shared<Json>(wantS ? FindSettings(prof) : Json::Obj());
-    auto tabs = std::make_shared<std::vector<NavEntry>>(wantT ? ReadTabs(prof) : std::vector<NavEntry>());
-    Post([=] {
-      Profile* p = FindProfile(pid);
-      if (!p) return;
-      auto res = std::make_shared<Json>(Json::Obj());
-      if (wantB) res->Set(L"bookmarks", gotB ? p->bookmarks.ImportChrome(*bm, L"From Chrome") : -1);
-      if (wantH) {
-        int n = 0;
-        for (auto& r : *rows) {
-          const Visit* v = p->history.Get(r.url);
-          if (v && v->last >= r.last) continue;  // already brought over
-          p->history.AddQuiet(r.url, r.title, r.last, std::max(1, r.visits), r.typed);
-          ++n;
-        }
-        p->history.Compact();
-        res->Set(L"history", gotH ? n : -1);
-      }
-      if (wantS) { ApplySettings(p, *set); res->Set(L"settings", (*set)[L"say"]); }
-      if (wantT) {
-        Window* w = nullptr;
-        for (auto& x : g.windows) if (x->profile == p && !x->incognito && !x->popup && (!w || x.get() == g.front)) w = x.get();
-        if (w) for (auto& t : w->tabs) tabs->erase(std::remove_if(tabs->begin(), tabs->end(), [&](const NavEntry& e) { return e.url == t->url; }), tabs->end());
-        if (w) AddResting(w, *tabs);
-        res->Set(L"tabs", (int)tabs->size());
-      }
-      res->Set(L"extensions", Json::Arr());
-      for (auto& w : g.windows) { w->Layout(); w->Redraw(true); }
-      // One extension after another, so a big one doesn't hold up the rest of the browser.
-      auto next = std::make_shared<std::function<void(size_t)>>();
-      *next = [=](size_t i) {
+    LPWSTR path = nullptr;
+    if (e) e->get_ProfilePath(&path);
+    const std::wstring engine = Take(path);  // where the engine keeps what this profile's extensions save
+    Background([=] {
+      auto bm = std::make_shared<Json>();
+      auto rows = std::make_shared<std::vector<Row>>();
+      bool gotB = wantB && LoadJson(Join(prof, L"Bookmarks"), *bm);
+      bool gotH = wantH && ReadHistory(Join(prof, L"History"), *rows);
+      auto exts = std::make_shared<std::vector<Found>>();
+      if (!want.empty()) for (auto& f : FindExtensions(prof)) if (std::find(want.begin(), want.end(), f.id) != want.end()) exts->push_back(f);
+      if (!engine.empty()) for (auto& f : *exts) if (std::find(had.begin(), had.end(), f.id) == had.end()) CopyExtensionData(prof, engine, f.id);
+      auto set = std::make_shared<Json>(wantS ? FindSettings(prof) : Json::Obj());
+      auto tabs = std::make_shared<std::vector<NavEntry>>(wantT ? ReadTabs(prof) : std::vector<NavEntry>());
+      Post([=] {
         Profile* p = FindProfile(pid);
-        if (!p || i >= exts->size()) { done(*res); auto keep = next; Post([keep] { *keep = nullptr; }); return; }
-        const Found& f = (*exts)[i];
-        std::wstring name = f.info.name, id = f.id;
-        const bool on = f.enabled;
-        InstallFolder(p, f.dir, true, [=](std::wstring err, std::wstring) {
-          Json e = Json::Obj();
-          e.Set(L"name", name);
-          e.Set(L"error", err);
-          res->Find(L"extensions")->Push(e);
+        if (!p) return;
+        auto res = std::make_shared<Json>(Json::Obj());
+        if (wantB) res->Set(L"bookmarks", gotB ? p->bookmarks.ImportChrome(*bm, L"From Chrome") : -1);
+        if (wantH) {
+          int n = 0;
+          for (auto& r : *rows) {
+            const Visit* v = p->history.Get(r.url);
+            if (v && v->last >= r.last) continue;  // already brought over
+            p->history.AddQuiet(r.url, r.title, r.last, std::max(1, r.visits), r.typed);
+            ++n;
+          }
+          p->history.Compact();
+          res->Set(L"history", gotH ? n : -1);
+        }
+        if (wantS) { ApplySettings(p, *set); res->Set(L"settings", (*set)[L"say"]); }
+        if (wantT) {
+          Window* w = nullptr;
+          for (auto& x : g.windows) if (x->profile == p && !x->incognito && !x->popup && (!w || x.get() == g.front)) w = x.get();
+          if (w) for (auto& t : w->tabs) tabs->erase(std::remove_if(tabs->begin(), tabs->end(), [&](const NavEntry& e) { return e.url == t->url; }), tabs->end());
+          if (w) AddResting(w, *tabs);
+          res->Set(L"tabs", (int)tabs->size());
+        }
+        res->Set(L"extensions", Json::Arr());
+        for (auto& w : g.windows) { w->Layout(); w->Redraw(true); }
+        // One extension after another, so a big one doesn't hold up the rest of the browser.
+        auto next = std::make_shared<std::function<void(size_t)>>();
+        *next = [=](size_t i) {
           Profile* p = FindProfile(pid);
-          if (p && err.empty() && !on) EnableExtension(p, id, false);
-          (*next)(i + 1);
-        });
-      };
-      (*next)(0);
+          if (!p || i >= exts->size()) { done(*res); auto keep = next; Post([keep] { *keep = nullptr; }); return; }
+          const Found& f = (*exts)[i];
+          std::wstring name = f.info.name, id = f.id;
+          const bool on = f.enabled;
+          InstallFolder(p, f.dir, true, [=](std::wstring err, std::wstring) {
+            Json e = Json::Obj();
+            e.Set(L"name", name);
+            e.Set(L"error", err);
+            res->Find(L"extensions")->Push(e);
+            Profile* p = FindProfile(pid);
+            if (p && err.empty() && !on) EnableExtension(p, id, false);
+            (*next)(i + 1);
+          });
+        };
+        (*next)(0);
+      });
     });
-  });
   });
 }

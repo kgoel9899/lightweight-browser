@@ -22,14 +22,14 @@ use crate::omnibox::Omni;
 use crate::store::Bookmark;
 use crate::tabs::{self, Tab, TabState};
 use crate::util::*;
-use crate::{adblock, extensions, omnibox, pages};
+use crate::{adblock, extensions, omnibox, pages, passwords};
 
 pub const CLASS: PCWSTR = w!("FeatherRustWindow");
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 #[rustfmt::skip]
 pub enum Hit {
-    #[default] None, Tab, TabClose, TabSound, NewTab, Min, Max, Close, Back, Forward, Reload, Home, Address, Lock, Star, Shield, Store,
+    #[default] None, Tab, TabClose, TabSound, NewTab, Min, Max, Close, Back, Forward, Reload, Home, Address, Lock, Star, Key, Shield, Store,
     Ext, Puzzle, Memory, Avatar, Menu, Bookmark, BookmarkMore, Tile, Retry, NewTabSearch,
     FindNext, FindPrevious, FindClose,
 }
@@ -296,6 +296,7 @@ impl Window {
             Hit::Reload => if self.active().is_some_and(|t| t.loading.get()) { "Stop (Esc)" } else { "Reload (Ctrl+R)" }.into(),
             Hit::Home => "Home (Alt+Home)".into(),
             Hit::Star => "Bookmark this page (Ctrl+D)".into(),
+            Hit::Key => "Fill in your saved password".into(),
             Hit::Shield => if self.active().is_some_and(|t| adblock::allowed(&t.url())) { "Ads are allowed on this site. Click to block them" } else { "Blocking ads and trackers. Click to allow them on this site" }.into(),
             Hit::Puzzle => "Extensions".into(),
             Hit::Ext => self.profile.exts.borrow().get(h.i).map(|e| e.name.clone()).unwrap_or_default(),
@@ -383,6 +384,7 @@ impl Window {
             Hit::Home => open(&keys::home()),
             Hit::Address | Hit::Lock | Hit::NewTabSearch => self.focus_address(true),
             Hit::Star => keys::bookmark_page(self),
+            Hit::Key => passwords::press(self, below_r),
             Hit::Shield => t.iter().for_each(adblock::switch),
             Hit::Store => {
                 let id = t.map(|t| extensions::store_id(&t.url.borrow())).unwrap_or_default();

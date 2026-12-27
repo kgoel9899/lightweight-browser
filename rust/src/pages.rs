@@ -3,6 +3,7 @@
 //! People see feather://settings. The engine is given https://feather.internal/settings instead: an ordinary
 //! secure address, which every engine version handles the same way. ".internal" is reserved for private use,
 //! and the app answers these requests itself, so nothing is looked up or sent.
+use std::cell::Cell;
 use std::rc::Rc;
 
 use serde_json::{Value, json};
@@ -18,7 +19,7 @@ use crate::store::Bookmark;
 use crate::tabs::{self, Tab, TabState};
 use crate::util::*;
 use crate::window::Window;
-use crate::{extensions, import, keys, memory, once};
+use crate::{extensions, import, keys, memory, once, passwords};
 
 const INSIDE: &str = "https://feather.internal/";
 const OWN: &str = "feather://";
@@ -34,7 +35,7 @@ pub fn from_engine(url: &str) -> String {
 }
 /// The page at an address of ours. One file holds all of them.
 pub fn source(url: &str) -> Option<&'static str> {
-    const PAGES: [&str; 9] = ["settings", "profiles", "memory", "extensions", "import", "bookmarks", "history", "clear", "help"];
+    const PAGES: [&str; 10] = ["settings", "profiles", "memory", "extensions", "import", "passwords", "bookmarks", "history", "clear", "help"];
     PAGES.contains(&url_host(url).as_str()).then_some(include_str!("../../shared/pages.html"))
 }
 
@@ -118,6 +119,9 @@ fn send_bookmarks(tab: i32, p: &Profile) {
 }
 
 // ---------------------------------------------------------------- orders
+
+// Chrome's file of passwords, so that the page can offer to delete it.
+thread_local!(static EXPORTED: Cell<Option<String>> = const { Cell::new(None) });
 
 /// An order from one of our own pages. `tabs.rs` has checked that it is one.
 pub fn message(t: &Rc<Tab>, w: &Rc<Window>, m: &Value) {
@@ -226,6 +230,22 @@ pub fn message(t: &Rc<Tab>, w: &Rc<Window>, m: &Value) {
                 }
             });
         }
+        "pw.get" => reply(id, "logins", json!({"v": passwords::list(p)})),
+        "pw.remove" => {
+            passwords::remove(p, &m.str("origin"), &m.str("user"));
+            reply(id, "logins", json!({"v": passwords::list(p)}));
+            a.refresh();
+        }
+        "pw.file" => {
+            if let Some(f) = keys::pick_file(w, w!("Passwords from Chrome (*.csv)\0*.csv\0")) {
+                let n = passwords::import(p, f.as_ref());
+                EXPORTED.set(if n < 0 { None } else { Some(f) });
+                reply(id, "pw.done", json!({"n": n}));
+                reply(id, "logins", json!({"v": passwords::list(p)}));
+                a.refresh();
+            }
+        }
+        "pw.delete" => reply(id, "pw.deleted", json!({"ok": EXPORTED.take().is_some_and(|f| std::fs::remove_file(f).is_ok())})),
         "import.scan" => import::scan_later(move |v| reply(id, "chrome", json!({"v": v}))),
         "import.run" => import::run(p, m, move |r| reply(id, "imported", json!({"v": r}))),
         _ => {}
@@ -236,7 +256,7 @@ fn profile_name(m: &Value) -> String {
     clip(m.str("name").trim(), 40)
 }
 
-fn change_settings(mut v: Value) {
+pub fn change_settings(mut v: Value) {
     let home = fix_url(v["home"].as_str().unwrap_or("").trim());
     if !home.is_empty() {
         v["home"] = home.into();
@@ -335,7 +355,10 @@ fn clear(tab: i32, p: &Rc<Profile>, m: &Value) {
                 COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE.0
             }
             "cache" => COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0,
-            "passwords" => COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE.0,
+            "passwords" => {
+                passwords::clear(p, from);
+                COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE.0
+            }
             "autofill" => COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL.0,
             _ => 0,
         };

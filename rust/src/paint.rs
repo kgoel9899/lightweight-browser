@@ -11,7 +11,7 @@ use crate::omnibox::Kind;
 use crate::tabs::TabState;
 use crate::util::*;
 use crate::window::{Hit, Hot, Window};
-use crate::{adblock, extensions, pages};
+use crate::{adblock, extensions, pages, passwords};
 
 impl Window {
     fn hot_spot(&self, r: RECT, h: Hit, i: usize) {
@@ -298,18 +298,27 @@ impl Window {
             g.icon(if saved { Ic::StarFull } else { Ic::Star }, r, s(16), if saved { th.accent } else { th.dim }, 1.3);
             self.hot_spot(r, Hit::Star, 0);
             self.address_end.set(r.left - s(4));
+            let mut right = r.left - s(4);
+            if !self.incognito && passwords::has(&self.profile, &url) {
+                let q = rect(right - s(28), r.top, right, r.bottom);
+                if self.is_hot(Hit::Key, 0) {
+                    g.round(q, s(14), th.hover);
+                }
+                g.icon(Ic::Key, q, s(16), th.accent, 1.4);
+                self.hot_spot(q, Hit::Key, 0);
+                self.address_end.set(q.left);
+                right = q.left - s(4);
+            }
             let id = if self.incognito { String::new() } else { extensions::store_id(&url) };
             if !id.is_empty() {
                 let have = self.profile.exts.borrow().iter().any(|e| e.id == id);
                 let text = if have { "Added to Feather" } else { "Add to Feather" };
-                let right = r.left - s(4);
                 let q = rect(right - g.text_width(text, f.bold) - s(24), pill.top + s(4), right, pill.bottom - s(4));
                 g.round(q, s(13), if have { th.hover } else { th.accent });
                 g.text(text, q, if have { th.dim } else { th.on_accent() }, f.bold, Align::Center);
                 self.hot_spot(q, if have { Hit::None } else { Hit::Store }, 0);
                 self.address_end.set(q.left);
             } else if !self.incognito && url.starts_with("http") && app().set.borrow().adblock {
-                let right = r.left - s(4);
                 let q = rect(right - s(28), r.top, right, r.bottom);
                 if self.is_hot(Hit::Shield, 0) {
                     g.round(q, s(14), th.hover);

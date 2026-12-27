@@ -373,6 +373,7 @@ pub struct Settings {
     pub file: PathBuf,
     // Start
     pub restore: bool, // open the last tabs again
+    pub start_pages: Vec<String>, // opened at the start, when `restore` is off
     pub home: String,  // "" = new tab page
     pub home_button: bool,
     pub bookmarks_bar: bool, // always; it always shows on the new tab page, as in Chrome
@@ -396,6 +397,7 @@ impl Default for Settings {
         Settings {
             file: PathBuf::new(),
             restore: true,
+            start_pages: vec![],
             home: String::new(),
             home_button: false,
             bookmarks_bar: false,
@@ -428,7 +430,7 @@ impl Settings {
     }
     pub fn to_json(&self) -> Value {
         json!({
-            "restore": self.restore, "home": self.home, "homeButton": self.home_button, "bookmarksBar": self.bookmarks_bar,
+            "restore": self.restore, "startPages": self.start_pages, "home": self.home, "homeButton": self.home_button, "bookmarksBar": self.bookmarks_bar,
             "search": self.search, "searchName": self.search_name, "suggest": self.suggest,
             "sleepAfter": self.sleep_after, "discardAfter": self.discard_after, "budgetMb": self.budget_mb, "showMemory": self.show_memory,
             "neverSleep": self.never_sleep, "adblock": self.adblock, "adsAllowed": self.ads_allowed, "tracking": self.tracking, "theme": self.theme, "passwords": self.passwords,
@@ -450,6 +452,9 @@ impl Settings {
         num("budgetMb", &mut self.budget_mb, 0, 65536);
         num("tracking", &mut self.tracking, 0, 3);
         num("theme", &mut self.theme, 0, 2);
+        if let Some(l) = j["startPages"].as_array() {
+            self.start_pages = l.iter().filter_map(Value::as_str).map(fix_url).filter(|u| u.starts_with("http")).take(20).collect();
+        }
         if let Some(h) = j["home"].as_str() {
             self.home = h.into();
         }
