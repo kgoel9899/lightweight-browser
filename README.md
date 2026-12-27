@@ -39,7 +39,8 @@ start and run pages at about the same speed.
 
 | | |
 |---|---|
-| ![Importing from Chrome](docs/images/import-from-chrome.png) | ![An extension from the Chrome Web Store](docs/images/chrome-web-store.png) |
+| ![Importing from Chrome](docs/images/import-from-chrome.png) | ![Passwords from Chrome](docs/images/passwords.png) |
+| ![The key that fills in a password](docs/images/password-key.png) | ![An extension from the Chrome Web Store](docs/images/chrome-web-store.png) |
 | ![Incognito](docs/images/incognito.png) | ![Find in the page](docs/images/find.png) |
 
 ## What it can't do
