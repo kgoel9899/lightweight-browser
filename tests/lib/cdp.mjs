@@ -9,7 +9,7 @@ export async function attach(match, port = 9222) {
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   let id = 0; const wait = new Map();
   ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); } };
-  const send = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const send = (method, params = {}) => new Promise((r, j) => { wait.set(++id, r); setTimeout(() => j(new Error(method + ' got no answer')), 30000).unref(); ws.send(JSON.stringify({ id, method, params })); });
   return {
     target: t, send, close: () => ws.close(),
     async eval(expression) { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails)); return r.result?.result?.value; },
