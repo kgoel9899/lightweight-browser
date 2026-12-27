@@ -77,6 +77,7 @@ Section "${APP}" SecMain
   SetOutPath "$INSTDIR"
   File "/oname=${EXE}" "${BIN}/${EXE}"
   File "../../third_party/THIRD-PARTY-NOTICES.txt"
+  File "/oname=LICENSE.txt" "../../LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
 
@@ -121,6 +122,7 @@ Section "Uninstall"
   !insertmacro CloseRunningApp
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\THIRD-PARTY-NOTICES.txt"
+  Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${APP}.lnk"

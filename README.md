@@ -83,5 +83,10 @@ make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.
 [Privacy](docs/PRIVACY.md) · [Contributing](CONTRIBUTING.md) ·
 [Security](SECURITY.md)
 
-No licence has been chosen yet, so the code is all rights reserved for now. Parts by others are listed in
-[third-party notices](third_party/THIRD-PARTY-NOTICES.txt).
+## Licence
+
+Feather's own code is under the [MIT licence](LICENSE). The parts by others that are built in keep their own licences, and
+MIT doesn't cover them. The ad blocker's rules (`shared/adblock.zip`) are made from EasyList and EasyPrivacy by
+[The EasyList authors](https://easylist.to/) and stay under
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The rest is in the
+[third-party notices](third_party/THIRD-PARTY-NOTICES.txt), which are installed with the app.

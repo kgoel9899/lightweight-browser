@@ -42,6 +42,9 @@ export default async () => {
     await soon('... with its content', () => p.eval('document.querySelector("main").innerText.length > 40'), undefined, 8000);
     await sleep(600); await ui.shot('page-' + page);
   }
+  await ui.go('feather://help', 1500); p = await attach(t => t.url.endsWith('/help'));
+  await soon('Help names the licence and credits the ad lists', () => p.eval('/MIT licence[^]*The EasyList authors \\(https:\\/\\/easylist.to\\/\\), under CC BY-SA 3.0/.test(document.querySelector("main").innerText)'));
+  await p.eval('[...document.querySelectorAll("h2")].at(-1).scrollIntoView()'); await sleep(300); await ui.shot('licences');
   // The address field follows the theme at once, also while the keyboard is in the page.
   await ui.go('feather://settings', 1500); p = await attach(t => t.url.endsWith('/settings')); await ui.tap(p, 'h1');
   const [left, top] = await ui.rect(), light = async () => parseInt((await ui.pixel(left + 500, top + 62)).slice(0, 2), 16) > 128;

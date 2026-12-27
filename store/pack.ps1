@@ -12,6 +12,7 @@ New-Item "$dir/Assets" -ItemType Directory | Out-Null
 Copy-Item $Exe "$dir/Feather.exe"
 Copy-Item "$here/Assets/*.png" "$dir/Assets"
 Copy-Item "$here/../third_party/THIRD-PARTY-NOTICES.txt" $dir
+Copy-Item "$here/../LICENSE" "$dir/LICENSE.txt"
 $xml = Get-Content "$here/AppxManifest.xml" -Raw
 foreach ($p in $id.PSObject.Properties) { $xml = $xml.Replace("@$($p.Name)@", [Security.SecurityElement]::Escape($p.Value)) }
 [IO.File]::WriteAllText("$dir/AppxManifest.xml", $xml)

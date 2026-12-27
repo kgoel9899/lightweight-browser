@@ -25,6 +25,7 @@ $(OUT)/Feather.exe: $(OBJ)
 	$(CXX) -o $@ $(OBJ) $(LDFLAGS) $(LIBS)
 installer: all
 	cd installer && makensis -V2 -DBIN=../$(OUT) setup.nsi
+	cp ../third_party/THIRD-PARTY-NOTICES.txt $(OUT)/ && cp ../LICENSE $(OUT)/LICENSE.txt      # for the bare .exe
 clean:
 	rm -rf $(OUT)
 .PHONY: all installer clean

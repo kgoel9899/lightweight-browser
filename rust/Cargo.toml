@@ -4,6 +4,7 @@ version = "1.0.0"
 edition = "2024"
 rust-version = "1.88"
 description = "A small, fast web browser for Windows that uses less memory"
+license = "MIT"
 publish = false
 
 [[bin]]

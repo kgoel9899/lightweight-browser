@@ -26,7 +26,11 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis
       - run: make -C ${{ matrix.version }} -j4 installer
       - uses: actions/upload-artifact@v4
-        with: { name: 'feather-${{ matrix.version }}', path: '${{ matrix.version }}/build/*.exe' }
+        with:
+          name: feather-${{ matrix.version }}
+          path: |
+            ${{ matrix.version }}/build/*.exe
+            ${{ matrix.version }}/build/*.txt
   test:
     if: github.event_name == 'push'
     needs: build

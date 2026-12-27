@@ -81,3 +81,8 @@ storeFile=feather-signing.p12
 alias=feather
 password=...
 ```
+
+## Licence
+
+MIT, like [the rest of Feather](../README.md#licence). The app has no libraries, lists or pictures by others in it. The engine
+is the one that comes with Android.
