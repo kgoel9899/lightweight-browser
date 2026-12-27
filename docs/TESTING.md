@@ -23,7 +23,7 @@ page. Screenshots and figures from the newest run are on the
 | `compare-saver.mjs` | Feather against Chrome's Memory Saver on Maximum, and against Brave |
 | `real-chrome` | the import, from the files that the installed Chrome writes while it runs |
 | `real-sites` | pictures of real sites with the ad blocker on and off |
-| `real-demo` | not a test: records the clip on the front page |
+| `real-demo` | not a test: records the clip on the front page, which `tools/clip.py` then makes into a GIF |
 | `cargo test` | addresses, history, bookmarks, settings, imports, extension packages |
 
 The comparisons and the `real-` suites run only when you start the workflow by hand (*Actions > Build and test on

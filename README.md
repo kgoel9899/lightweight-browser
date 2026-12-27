@@ -3,7 +3,7 @@
 A small, fast web browser for Windows that works like Chrome and uses much less memory once tabs sit in the
 background. It comes in two versions that do the same: one in C++ and one in Rust.
 
-![New tab page](docs/images/new-tab.png)
+![Feather in use: typing an address, tabs, finding text, importing from Chrome, and the memory page](docs/images/feather.gif)
 
 Feather draws its own window, tabs, address bar and new tab page in plain Win32 code. Web pages are shown by
 Microsoft Edge WebView2, the Chromium engine that Windows already has and keeps up to date. So pages behave as they do
@@ -40,6 +40,11 @@ blocked, and tabs in the background go to sleep. With ads allowed, ten tabs that
 | ![Importing from Chrome](docs/images/import-from-chrome.png) | ![Passwords from Chrome](docs/images/passwords.png) |
 | ![The key that fills in a password](docs/images/password-key.png) | ![An extension from the Chrome Web Store](docs/images/chrome-web-store.png) |
 | ![Incognito](docs/images/incognito.png) | ![Find in the page](docs/images/find.png) |
+| ![New tab page](docs/images/new-tab.png) | ![The memory page, in the dark theme](docs/images/memory.png) |
+
+And [on Android](android/README.md):
+
+![Feather for Android: new tab page, a website, and the tab list](docs/images/android/overview.png)
 
 ## What it can't do
 
