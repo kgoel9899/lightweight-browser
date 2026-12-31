@@ -3,6 +3,8 @@
 A small, fast web browser for Windows that works like Chrome and uses much less memory once tabs sit in the
 background. It comes in two versions that do the same: one in C++ and one in Rust.
 
+Built with [Claude](https://claude.com).
+
 ![Feather in use: typing an address, tabs, finding text, importing from Chrome, and the memory page](docs/images/feather.gif)
 
 Feather draws its own window, tabs, address bar and new tab page in plain Win32 code. Web pages are shown by
