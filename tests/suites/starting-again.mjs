@@ -12,7 +12,7 @@ export default async run => {
   // As an older version would have left them: last time's tabs, then a home page and start pages that weren't used.
   set({ restore: true, home: 'http://localhost:8123/c.html', startPages: ['http://localhost:8123/c.html'] });
   await again(run); await title('the start is empty, whatever the home page is', 'New tab'); check('nothing is loaded', await count() === 0);
-  check('the tabs are offered', await ui.offered());
+  check('the tabs are offered', await ui.offered()); await ui.shot('reopen-first');
   await ui.key('ctrl+t'); await title('and so is the next tab', 'New tab'); await ui.key('ctrl+w');
   // Left unanswered
   await again(run); check('left unanswered, they\'re offered again', await ui.offered());
@@ -29,4 +29,7 @@ export default async run => {
   await ui.reopen(); await title('the old tab joins it', 'Page B'); check('next to the page', tabs().join() === 'a.html,b.html', tabs());
   // Without asking
   set({ reopen: true }); await again(run); await title('the setting opens them without asking', 'Page B'); check('and shows no popup', !await ui.offered());
+  // The top edge of the tabs
+  await ui.tabEdge(1); await title('a click on the very top of a tab picks it', 'Page A');
+  await ui.maximize(); await sleep(1200); await ui.tabEdge(2); await title('also in a window that fills the screen', 'Page B'); await ui.shot('maximized');
 };

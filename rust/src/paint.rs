@@ -69,7 +69,7 @@ impl Window {
             return g.text(&title, rect(s(14), 0, w - 3 * bw - s(8), sh), th.text, f.normal, Align::Left);
         }
         if self.incognito {
-            g.icon(Ic::Ghost, rect(x0, s(4), x0 + s(26), sh), s(18), th.accent, 1.3);
+            g.icon(Ic::Ghost, rect(x0, 0, x0 + s(26), sh), s(18), th.accent, 1.3);
             x0 += s(32);
         }
         let tabs = self.tabs.borrow().clone();
@@ -108,12 +108,12 @@ impl Window {
             }
         });
         let px = x.min(x0 + vis) + s(3);
-        let r = rect(px, s(8), px + s(28), s(36));
+        let r = rect(px, s(6), px + s(28), s(34));
         if self.is_hot(Hit::NewTab, 0) {
             g.round(r, s(14), th.hover);
         }
         g.icon(Ic::Plus, r, s(15), th.text, 1.4);
-        self.hot_spot(r, Hit::NewTab, 0);
+        self.hot_spot(rect(r.left, 0, r.right, sh), Hit::NewTab, 0);
     }
 
     fn paint_tab(&self, g: &Canvas, i: usize, x: i32, tw: i32, act: bool, floating: bool) {
@@ -123,7 +123,7 @@ impl Window {
             let next = l.get(i + 1).is_some_and(|n| self.active().is_none_or(|a| a.id != n.id));
             (l[i].clone(), next && self.hot.get() != (Hit::Tab, i + 1))
         };
-        let r = rect(x, s(6), x + tw - s(2), self.strip_h());
+        let r = rect(x, 0, x + tw - s(2), self.strip_h()); // up to the edge, so that a pointer pushed to the top of the screen hits it
         let hot = [Hit::Tab, Hit::TabClose, Hit::TabSound].into_iter().any(|h| self.is_hot(h, i));
         if act {
             g.round_top(r, s(9), th.toolbar);

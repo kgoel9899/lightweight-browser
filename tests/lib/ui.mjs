@@ -48,6 +48,8 @@ export const ui = {
   drag: async (...a) => { await ask('drag', a.join(' ')); await sleep(500); },
   // The middle of the n-th tab, for tabs that have their full width.
   async tab(n) { const [left, top] = (await ask('rect')).split(' ').map(Number); return [left + 8 + 236 * n - 118, top + 22]; },
+  // The topmost line of the n-th tab, where a pointer pushed to the top of the screen ends up.
+  async tabEdge(n) { const [x, y] = await ui.tab(n); await ui.click(x, Math.max(0, y - 22)); await sleep(500); },
   // The n-th extension button, counted from the right (with the memory figure switched off).
   async extension(n) { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 126 - 34 * n, top + 62); },
   // "Add to Feather" in the address bar, on a page of the Chrome Web Store.
@@ -91,5 +93,6 @@ export async function again({ start, ended }, ...urls) {
   await soon('closing the last window ends the browser', async () => ended(), undefined, 15000);
   for (let i = 0; i < 60 && await targets().then(() => true, () => false); i++) await sleep(250);
   await sleep(1000); start(...urls); await sleep(2500); await ui.front(); await sleep(300);
+  await ui.glide(...(await ui.rect()).slice(0, 2).map(v => v + 420)); await sleep(300); // off the popup, whose button changes colour under the pointer
 }
 export { attach, sleep, targets };

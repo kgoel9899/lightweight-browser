@@ -8,7 +8,7 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemServices::*;
 use windows::Win32::UI::Controls::*;
-use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -625,7 +625,10 @@ impl Window {
                 def();
                 p.rgrc[0].top = top;
                 if self.placement().showCmd == SW_SHOWMAXIMIZED.0 as u32 || unsafe { IsZoomed(h) }.as_bool() {
-                    p.rgrc[0].top += unsafe { GetSystemMetrics(SM_CYFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER) };
+                    p.rgrc[0].top += unsafe {
+                        let d = GetDpiForWindow(h).max(96);
+                        GetSystemMetricsForDpi(SM_CYFRAME, d) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, d)
+                    };
                 }
                 Some(0)
             }
@@ -637,6 +640,7 @@ impl Window {
                 let mut p = pt;
                 let _ = unsafe { ScreenToClient(h, &mut p) };
                 let on = match self.at(p).h {
+                    Hit::Tab | Hit::TabClose | Hit::TabSound | Hit::NewTab => HTCLIENT,
                     _ if p.y < self.s(5) && !unsafe { IsZoomed(h) }.as_bool() => HTTOP,
                     Hit::Max => HTMAXBUTTON, // gives Windows 11's snap layouts
                     Hit::Min => HTMINBUTTON,

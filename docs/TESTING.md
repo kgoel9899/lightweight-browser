@@ -23,6 +23,7 @@ page. Screenshots and figures from the newest run are on the
 | `compare-speed.mjs` | start-up time and a small page benchmark in both |
 | `compare-saver.mjs` | Feather against Chrome's Memory Saver on Maximum, and against Brave |
 | `real-chrome` | the import, from the files that the installed Chrome writes while it runs |
+| `real-extensions` | the import with a dozen extensions from the real Chrome Web Store |
 | `real-sites` | pictures of real sites with the ad blocker on and off |
 | `real-demo` | not a test: records the clip on the front page, which `tools/clip.py` then makes into a GIF |
 | `cargo test` | addresses, history, bookmarks, settings, imports, extension packages |

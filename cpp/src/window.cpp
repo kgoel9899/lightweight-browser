@@ -266,7 +266,7 @@ void Window::Paint(HDC dc) {
     RECT tr = {S(14), 0, W - 3 * bw - S(8), sh};
     Text(dc, active && !active->title.empty() ? active->title : std::wstring(APP_NAME), tr, th.text, font);
   } else {
-    if (incognito) { RECT gi = {x0, S(4), x0 + S(26), sh}; Icon(gr, IcGhost, gi, (float)S(18), th.accent, 1.3f); x0 += S(32); }
+    if (incognito) { RECT gi = {x0, 0, x0 + S(26), sh}; Icon(gr, IcGhost, gi, (float)S(18), th.accent, 1.3f); x0 += S(32); }
     const int n = (int)tabs.size(), pw = S(42), right = W - 3 * bw - S(12), plus = S(32);
     int pins = 0;
     for (auto& t : tabs) pins += t->pinned;
@@ -291,7 +291,7 @@ void Window::Paint(HDC dc) {
     auto drawTab = [&](int i, int tx, bool floating) {
       Tab* t = tabs[i].get();
       const int tw = t->pinned ? pw : tabW;
-      RECT r = {tx, S(6), tx + tw - S(2), sh};
+      RECT r = {tx, 0, tx + tw - S(2), sh};  // up to the edge, so that a pointer pushed to the top of the screen hits it
       const bool act = t == active, h = isHot(HTab, i) || isHot(HTabClose, i) || isHot(HTabSound, i);
       if (act) Round(gr, r, (float)S(9), th.toolbar, true);
       else if (h || floating) { RECT q = {r.left + S(2), r.top + S(2), r.right - S(2), r.bottom - S(4)}; Round(gr, q, (float)S(7), th.tabHover); }
@@ -342,10 +342,10 @@ void Window::Paint(HDC dc) {
     DeleteObject(rg);
     gr.SetClip(&oldClip);
     int px = min(x, x0 + vis) + S(3);
-    RECT pr = {px, S(8), px + S(28), S(36)};
+    RECT pr = {px, S(6), px + S(28), S(34)};
     if (isHot(HNewTab)) Round(gr, pr, (float)S(14), th.hover);
     Icon(gr, IcPlus, pr, (float)S(15), th.text, 1.4f);
-    hots.push_back({pr, HNewTab, 0});
+    hots.push_back({{pr.left, 0, pr.right, sh}, HNewTab, 0});
   }
 
   // ---- toolbar
@@ -831,7 +831,10 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       p->rgrc[0].top = top;
       WINDOWPLACEMENT pl = {sizeof pl};
       GetWindowPlacement(h, &pl);
-      if (pl.showCmd == SW_SHOWMAXIMIZED || IsZoomed(h)) p->rgrc[0].top += GetSystemMetrics(SM_CYFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
+      if (pl.showCmd == SW_SHOWMAXIMIZED || IsZoomed(h)) {
+        const UINT d = GetDpiForWindow(h);
+        p->rgrc[0].top += GetSystemMetricsForDpi(SM_CYFRAME, d ? d : 96) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, d ? d : 96);
+      }
       return 0;
     }
     case WM_NCHITTEST: {
@@ -839,8 +842,9 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (r != HTCLIENT || w->full) return r;
       POINT p = pt;
       ScreenToClient(h, &p);
-      if (!IsZoomed(h) && p.y < w->S(5)) return HTTOP;
       Hot k = w->At(p);
+      const bool strip = k.h == HTab || k.h == HTabClose || k.h == HTabSound || k.h == HNewTab;
+      if (!IsZoomed(h) && p.y < w->S(5) && !strip) return HTTOP;
       if (k.h == HMax) return HTMAXBUTTON;  // gives Windows 11's snap layouts
       if (k.h == HMin) return HTMINBUTTON;
       if (k.h == HClose) return HTCLOSE;
