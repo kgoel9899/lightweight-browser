@@ -21,6 +21,6 @@ export default async () => {
   await ui.key('ctrl+t'); await ui.go('localhost:8123/a.html'); await sleep(1500);
   check('it can be switched off', await ask(await page()) === 'loaded');
   p = await attach(t => t.url.endsWith('/settings'));
-  await p.eval('set("adsAllowed",[]);document.getElementById("adblock").click()');
+  await p.eval('chrome.webview.postMessage({c:"settings.set",v:{adsAllowed:[]}});document.getElementById("adblock").click()');
   await soon('... and on again, for every site', async () => await ask(await page()) === 'blocked');
 };

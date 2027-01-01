@@ -1,4 +1,4 @@
-# Download Feather 1.0.0
+# Download Feather
 
 Feather is a small, fast web browser that works like Chrome and uses much less memory.
 
@@ -6,8 +6,8 @@ Feather is a small, fast web browser that works like Chrome and uses much less m
 
 | You have | Pick |
 |---|---|
-| Windows 10 or 11 (64-bit) | [Feather-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.0.exe) |
-| Windows, and you'd like to try the Rust version | [FeatherRust-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.0.exe) (the same browser, and both can be installed side by side) |
+| Windows 10 or 11 (64-bit) | [Feather-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.1.exe) |
+| Windows, and you'd like to try the Rust version | [FeatherRust-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.1.exe) (the same browser, and both can be installed side by side) |
 | An Android phone, version 9 or newer | [Feather-1.0.0.apk](https://github.com/kgoel9899/lightweight-browser/raw/main/android/release/Feather-1.0.0.apk) ([steps](../android/INSTALL.md)) |
 
 ## Install it on Windows
@@ -36,11 +36,11 @@ not that it found something bad. You don't have to take our word for the rest:
 No outside company has reviewed it.
 
 **Check your download.** This shows whether you have the same file as the one here. In PowerShell, run
-`Get-FileHash .\Feather-Setup-1.0.0.exe` and compare the SHA-256:
+`Get-FileHash .\Feather-Setup-1.0.1.exe` and compare the SHA-256:
 
 ```
-bdbaf72f9063663f5be2d4c8adaa3a4aee7d533cb54a7a6318afb676824ae193  Feather-Setup-1.0.0.exe
-a1ac84aef99b5f401449578ff0b49f37544639d97a405c0f196f9fc4ad6bb0a8  FeatherRust-Setup-1.0.0.exe
+dea61925cc3f7be7ec9d696a25225a32c7197ddb9709b57af7fede5344fc4a0d  Feather-Setup-1.0.1.exe
+28f0326f5033ad5aa8bae6ccc7043a4fe650aa15453661c6d1a72d0d4c352e67  FeatherRust-Setup-1.0.1.exe
 7b78b2f7ffadb1dbef33eca842d00ec0eebb5e23ee95ea9bc940ed3e40fdedc6  Feather-1.0.0.apk
 ```
 

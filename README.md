@@ -27,10 +27,10 @@ blocked, and tabs in the background go to sleep. With ads allowed, ten tabs that
 
 ## What it does
 
-- Tabs that you can drag, pin, mute and pull out into a window, and that come back after a restart
+- Tabs that you can drag, pin, mute and pull out into a window. Feather starts empty and offers to reopen last time's tabs
 - [Chrome's shortcuts](docs/SHORTCUTS.md), and an address bar with suggestions and completion
 - Extensions: import the ones you have in Chrome, or press **Add to Feather** on a Chrome Web Store page
-- Import from Chrome: bookmarks, history, settings, site permissions, zoom, open tabs, extensions with what they've saved,
+- Import from Chrome: bookmarks, history, settings, site permissions, zoom, open tabs, extensions with what they've saved, websites' icons,
   and passwords through Chrome's own export file
 - Profiles, incognito windows, bookmarks, history, downloads, find, print, zoom, full screen, developer tools
 - Saved passwords and signing in to websites
@@ -64,8 +64,8 @@ And [on Android](android/README.md):
 
 | | Download | For |
 |---|---|---|
-| **Feather** | [Feather-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.0.exe) | Windows 10 and 11, 64-bit. Pick this one if you're not sure. |
-| Feather Rust | [FeatherRust-Setup-1.0.0.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.0.exe) | The same browser, written in Rust |
+| **Feather** | [Feather-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.1.exe) | Windows 10 and 11, 64-bit. Pick this one if you're not sure. |
+| Feather Rust | [FeatherRust-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.1.exe) | The same browser, written in Rust |
 | Feather for Android | [Feather-1.0.0.apk](https://github.com/kgoel9899/lightweight-browser/raw/main/android/release/Feather-1.0.0.apk) | Android 9 and newer ([how to install it](android/INSTALL.md)) |
 
 **The installer isn't signed, so Windows says "Windows protected your PC".** Click **More info**, then **Run anyway**. The
@@ -81,8 +81,8 @@ On Linux, WSL or a GitHub Actions machine:
 
 ```sh
 sudo apt install g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis make
-make -C cpp installer      # cpp/build/Feather.exe and Feather-Setup-1.0.0.exe
-make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.0.0.exe; needs rustup
+make -C cpp installer      # cpp/build/Feather.exe and Feather-Setup-1.0.1.exe
+make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.0.1.exe; needs rustup
 ```
 
 ## More

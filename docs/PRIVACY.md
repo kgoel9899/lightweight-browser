@@ -15,7 +15,7 @@ removes the data too.
 Incognito windows don't save history, cookies or passwords after you close them. Files you download and bookmarks you
 add stay.
 
-If you open **Import from Chrome**, Feather reads your bookmarks, history, settings, open tabs and extensions from Chrome's
+If you open **Import from Chrome**, Feather reads your bookmarks, history, website icons, settings, open tabs and extensions from Chrome's
 folder on this PC, and copies what you tick when you press the button. Passwords come over only from a file that you save in
 Chrome yourself. Nothing of it leaves the PC.
 
