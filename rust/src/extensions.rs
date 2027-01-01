@@ -480,6 +480,33 @@ pub fn with_hidden_view(p: &Profile, f: impl FnOnce(Option<ICoreWebView2Profile>
         }
     });
 }
+/// Many extensions open a welcome page when they're added. The engine would show it in a window of its own, outside Feather
+/// and awake for good. Here it becomes a tab that loads when it's picked.
+fn catch_pages(pid: &str, c: &ICoreWebView2Controller) {
+    let Ok(web) = (unsafe { c.CoreWebView2() }) else { return };
+    let pid = pid.to_string();
+    on!(web, add_NewWindowRequested, NewWindowRequestedEventHandler, |_, a| {
+        let Some(a) = a else { return Ok(()) };
+        unsafe { a.SetHandled(true)? };
+        let (url, pid) = (get_str(|p| unsafe { a.Uri(p) }), pid.clone());
+        let own = url.starts_with("chrome-extension://");
+        if !own && !url.starts_with("http") {
+            return Ok(());
+        }
+        post(move || {
+            let fits = |w: &Rc<Window>| w.profile.id == pid && !w.incognito && !w.popup;
+            let Some(w) = app().front().filter(fits).or_else(|| app().windows().into_iter().find(fits)) else { return };
+            if w.tabs.borrow().iter().any(|t| *t.url.borrow() == url) {
+                return;
+            }
+            let host = url_host(&url);
+            let title = if own { w.profile.ext(&host).map_or("Extension".into(), |e| e.name) } else { host };
+            add_resting(&w, &url, &title);
+            app().session_dirty.set(true);
+            app().refresh();
+        });
+    });
+}
 fn helper_came(pid: &str, c: Option<ICoreWebView2Controller>) {
     let Some(p) = app().profile(pid) else {
         if let Some(c) = c {
@@ -490,6 +517,7 @@ fn helper_came(pid: &str, c: Option<ICoreWebView2Controller>) {
     let (h, e) = (&p.helper, c.as_ref().and_then(through));
     if let Some(c) = &c {
         let _ = unsafe { c.SetIsVisible(false) };
+        catch_pages(pid, c);
         h.made.set(now());
         close_helper(pid.into(), c.clone(), 20_000);
     } else {

@@ -8,7 +8,7 @@ import { ids, add } from '../lib/web-store-extensions.mjs';
 
 // Every process of the browser at `exe` (and the engine it started), by kind, as Task Manager counts memory.
 function parts(pid) {
-  const ps = `$all = Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine; $perf=@{}; Get-CimInstance Win32_PerfRawData_PerfProc_Process | % { $perf[[int]$_.IDProcess]=$_.WorkingSetPrivate };
+  const ps = `$all = Get-CimInstance Win32_Process | ? { $_.Name -match '^(feather|msedgewebview2|chrome)' } | Select-Object ProcessId,ParentProcessId,CommandLine; $perf=@{}; Get-CimInstance Win32_PerfRawData_PerfProc_Process | % { $perf[[int]$_.IDProcess]=$_.WorkingSetPrivate };
 $ids=@(${pid}); do { $n=$ids.Count; $ids=@($ids + ($all | ? { $ids -contains $_.ParentProcessId } | % { $_.ProcessId }) | Select-Object -Unique) } while ($ids.Count -gt $n);
 $all | ? { $ids -contains $_.ProcessId } | % { $k='browser'; if ($_.CommandLine -match '--type=([a-z-]+)') { $k=$Matches[1] }; if ($_.CommandLine -match '--extension-process') { $k='extension' }; if ($_.CommandLine -match '--utility-sub-type=([A-Za-z_.]+)') { $k=$Matches[1] }; "$k $([math]::Round($perf[[int]$_.ProcessId]/1MB)) $($_.ProcessId)" }`;
   return execFileSync('powershell', ['-NoProfile', '-Command', ps]).toString().trim().split(/\r?\n/).map(l => l.split(' ')).map(([kind, mb, id]) => ({ kind, mb: +mb, id }));
@@ -41,7 +41,7 @@ export default async ({ local }) => {
   report('Feather, right after the import', me);
   await ui.go('localhost:8123/a.html', 2000);
   for (const s of [30, 60, 90]) { await sleep(s === 30 ? 30000 : 30000); report(`Feather, ${s} s later`, me); }
-  await heaps(9222);
+  await ui.shot('with-extensions'); await heaps(9222);
   report('Feather, asked about its extensions', me);
 
   // The same ones in Chrome, which takes them only over a pipe.

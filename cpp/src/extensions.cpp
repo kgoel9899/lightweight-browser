@@ -345,11 +345,36 @@ static void CloseHelper(const std::wstring& pid, ComPtr<ICoreWebView2Controller>
     c->Close();
   });
 }
+// Many extensions open a welcome page when they're added. The engine would show it in a window of its own, outside Feather and
+// awake for good. Here it becomes a tab that loads when it's picked.
+static void CatchPages(const std::wstring& pid, ICoreWebView2Controller* c) {
+  ComPtr<ICoreWebView2> web;
+  c->get_CoreWebView2(&web);
+  EventRegistrationToken k;
+  if (web) web->add_NewWindowRequested(Cb<ICoreWebView2NewWindowRequestedEventHandler>([pid](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* a) {
+    LPWSTR u = nullptr;
+    a->get_Uri(&u);
+    a->put_Handled(TRUE);
+    const std::wstring url = Take(u);
+    const bool own = Starts(url, L"chrome-extension://");
+    if (!own && !Starts(url, L"http")) return;
+    Post([=] {
+      Profile* p = FindProfile(pid);
+      Window* w = nullptr;
+      for (auto& x : g.windows) if (x->profile == p && !x->incognito && !x->popup && (!w || x.get() == g.front)) w = x.get();
+      if (!w) return;
+      for (auto& t : w->tabs) if (t->url == url) return;
+      const ExtInfo* e = own ? p->Ext(UrlHost(url)) : nullptr;
+      AddResting(w, {{url, e ? e->name : own ? L"Extension" : UrlHost(url)}});
+    });
+  }).Get(), &k);
+}
 static void HelperCame(const std::wstring& pid, ICoreWebView2Controller* c) {
   Profile* p = FindProfile(pid);
   if (!p) { if (c) c->Close(); return; }
   if (c) {
     c->put_IsVisible(FALSE);
+    CatchPages(pid, c);
     p->helper = c;
     p->helperMade = GetTickCount64();
     CloseHelper(pid, c, 20000);
