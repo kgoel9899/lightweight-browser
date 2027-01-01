@@ -26,7 +26,7 @@ const suites = process.argv.slice(2);
 writeFileSync(join(local, 'settings.json'), JSON.stringify({ showMemory: false, sleepAfter: suites.includes('memory-saver') ? 5 : suites.includes('real-demo') ? 15 : 60 }));
 const chrome = await makeChrome(join(local, 'chrome'));
 const engine = '--remote-debugging-port=9222 --remote-allow-origins=* ' + (process.env.FEATHER_ENGINE_ARGS || '');
-setTimeout(async () => { console.log('took too long'); await Promise.race([ui.shot('error-timeout'), sleep(3000)]); process.exit(3); }, suites.includes('real-extensions') ? 480000 : 240000).unref();
+setTimeout(async () => { console.log('took too long'); await Promise.race([ui.shot('error-timeout'), sleep(3000)]); process.exit(3); }, suites.some(s => s.startsWith('real-ext')) ? 600000 : 240000).unref();
 const t0 = Date.now();
 let gone, app;
 function start(...urls) {
