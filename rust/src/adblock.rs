@@ -12,7 +12,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::core::{HSTRING, Interface};
 
 use crate::app::*;
-use crate::extensions::{engine_list, with_profile};
+use crate::extensions::{engine_list, hold_hidden_view, with_hidden_view, with_profile};
 use crate::tabs::{self, Tab};
 use crate::util::*;
 use crate::window::Window;
@@ -152,10 +152,12 @@ pub fn sync(p: &Rc<Profile>, patience: u32, then: impl FnOnce() + 'static) {
                     let pid = q.id.clone();
                     let begun = Instant::now();
                     q.ad_until.set(Some(Instant::now() + Duration::from_secs(30)));
-                    with_profile(&q, move |engine| {
+                    with_hidden_view(&q, move |engine| {
                         let Some(p7) = engine.and_then(|e| e.cast::<ICoreWebView2Profile7>().ok()) else { return done() };
                         let path = HSTRING::from(dir.as_os_str());
+                        let over = hold_hidden_view(&pid);
                         let added = once!(ProfileAddBrowserExtensionCompletedHandler, |r, _| {
+                            over();
                             match r {
                                 Ok(()) => {
                                     tidy(&root, &name);

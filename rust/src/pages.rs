@@ -89,6 +89,11 @@ fn send_profiles(tab: i32, me: &Profile) {
     let l: Vec<Value> = app().profiles.borrow().iter().map(|p| json!({"id": p.id, "name": *p.name.borrow(), "current": p.id == me.id})).collect();
     reply(tab, "profiles", json!({"v": l}));
 }
+/// On the page of extensions, where it's open.
+pub fn show_extensions(p: &Profile) {
+    let on = |t: &Rc<Tab>| t.own.get() && *t.url.borrow() == "feather://extensions" && t.win().is_some_and(|w| w.profile.id == p.id);
+    app().tabs().iter().filter(|t| on(t)).for_each(|t| send_extensions(t.id, p));
+}
 fn send_extensions(tab: i32, p: &Profile) {
     let l: Vec<Value> = p
         .exts

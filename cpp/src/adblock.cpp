@@ -105,15 +105,17 @@ void SyncAdblock(Profile* p, std::function<void()> then, int patience) {
         if (!ok) { Log(L"the ad blocker couldn't be unpacked"); done(); return; }
         p->adUntil = GetTickCount64() + 30000;
         const ULONGLONG begun = GetTickCount64();
-        WithProfile(p, [=](ICoreWebView2Profile* e) {
+        WithHiddenView(p, [=](ICoreWebView2Profile* e) {
           ComPtr<ICoreWebView2Profile7> p7;
+          auto over = HoldHiddenView(FindProfile(pid));
           if (!e || FAILED(e->QueryInterface(IID_PPV_ARGS(&p7))) ||
               FAILED(p7->AddBrowserExtension(dir.c_str(), Cb<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler>([=](HRESULT hr, ICoreWebView2BrowserExtension*) {
+                over();
                 if (FAILED(hr)) { Log(L"the ad blocker wasn't accepted: 0x%08lx", (unsigned long)hr); RemoveTree(dir); }
                 else { Tidy(root, name); Log(L"the ad blocker's rules went in, in %d ms", (int)(GetTickCount64() - begun)); }
                 if (Profile* p = FindProfile(pid)) p->adUntil = GetTickCount64() + 3000;
                 done();
-              }).Get()))) done();
+              }).Get()))) { over(); done(); }
         });
       }, patience); });
     });

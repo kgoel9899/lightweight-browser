@@ -126,19 +126,14 @@ static void AddToEngine(Profile* p, const std::wstring& dir, bool fromStore, con
   std::wstring err;
   if (!ReadManifest(dir, e, err)) { RemoveTree(dir); done(err, L""); return; }
   std::wstring pid = p->id;
-  WithProfile(p, [=](ICoreWebView2Profile* engine) {
+  WithHiddenView(p, [=](ICoreWebView2Profile* engine) {
   ComPtr<ICoreWebView2Profile7> p7;
   if (!engine || FAILED(engine->QueryInterface(IID_PPV_ARGS(&p7)))) {
     RemoveTree(dir);
     done(engine ? L"This PC's WebView2 Runtime is too old for extensions. Run Windows Update and try again." : L"The web engine isn't running. Try again.", L"");
     return;
   }
-  if (Profile* p = FindProfile(pid)) ++p->helperBusy;
-  auto over = [pid, still = std::make_shared<bool>(true)] {
-    if (Profile* p = FindProfile(pid); p && *still) --p->helperBusy;
-    *still = false;
-  };
-  Later(5 * kPatience, over);
+  auto over = HoldHiddenView(FindProfile(pid));
   Later(kPatience, [=] {
     if (*told) return;
     Log(L"the engine hasn't answered about an extension yet");
@@ -176,6 +171,7 @@ static void AddToEngine(Profile* p, const std::wstring& dir, bool fromStore, con
         p->SaveExts();
         if (!old.empty() && old != dir) RemoveTree(old);
         for (auto& w : g.windows) { w->Redraw(true); w->Layout(); }
+        ShowExts(p);
         done(L"", n.name);
       }).Get());
   if (FAILED(hr)) { over(); RemoveTree(dir); done(e.name + L" couldn't be added.", L""); }
@@ -367,6 +363,19 @@ static void HelperCame(const std::wstring& pid, ICoreWebView2Controller* c) {
 void WithProfile(Profile* p, std::function<void(ICoreWebView2Profile*)> f) {
   for (auto& w : g.windows) for (auto& t : w->tabs)
     if (t->web && !t->own && !w->incognito && w->profile == p) { f(ProfileOf(t->web.Get()).Get()); return; }
+  WithHiddenView(p, std::move(f));
+}
+std::function<void()> HoldHiddenView(Profile* p) {
+  if (!p) return [] {};
+  ++p->helperBusy;
+  std::function<void()> over = [pid = p->id, still = std::make_shared<bool>(true)] {
+    if (Profile* p = FindProfile(pid); p && *still) --p->helperBusy;
+    *still = false;
+  };
+  Later(5 * kPatience, over);  // not for ever
+  return over;
+}
+void WithHiddenView(Profile* p, std::function<void(ICoreWebView2Profile*)> f) {
   if (p->helper && GetTickCount64() - p->helperMade < 5000) { f(ProfileOf(p->helper.Get()).Get()); return; }
   p->whenHelper.push_back(std::move(f));
   if (p->helperComing) return;

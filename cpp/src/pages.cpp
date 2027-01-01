@@ -98,6 +98,9 @@ static void SendExts(int tab, Profile* p) {
   j.Set(L"v", a);
   Reply(tab, j);
 }
+void ShowExts(Profile* p) {
+  for (auto& w : g.windows) if (w->profile == p) for (auto& t : w->tabs) if (t->own && t->url == L"feather://extensions") SendExts(t->id, p);
+}
 static void SendMemory(int tab) {
   Json j = Msg(L"memory"), a = Json::Arr(), c = Json::Obj();
   int n = 0;

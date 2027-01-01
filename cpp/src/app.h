@@ -77,7 +77,7 @@ struct Profile {
   std::vector<std::function<void()>> whenAds;
   int adJob = 0;                          // counts the ad blocker's changes: see adblock.cpp
   bool synced = false;                    // settings and extensions have been handed to the engine
-  ComPtr<ICoreWebView2Controller> helper; // a hidden view for when no page is open: see WithProfile
+  ComPtr<ICoreWebView2Controller> helper; // a hidden view for what no page should be asked for: see WithHiddenView
   bool helperComing = false;
   int helperBusy = 0;                     // work the engine hasn't finished
   ULONGLONG helperMade = 0;
@@ -296,6 +296,7 @@ void Toast(Window* w, const std::wstring& text);
 bool IsOwnPage(const std::wstring& url);
 std::wstring ToEngine(const std::wstring& url);           // feather://settings -> the address the engine sees
 std::wstring FromEngine(const std::wstring& url);
+void ShowExts(Profile* p);  // on the page of extensions, where it's open
 std::string PageFor(Profile* p, const std::wstring& url, std::wstring& type);
 void PageMessage(Tab* t, const Json& m);
 void ChangeSettings(Json v);                              // takes over what `v` has, everywhere
@@ -314,6 +315,9 @@ void UpdateExtensions(Profile* p, std::function<void(int updated, std::wstring e
 std::wstring StoreId(const std::wstring& url);            // extension id on a Chrome Web Store page, or ""
 // Runs `f` with the engine's side of a profile, or null if there is none.
 void WithProfile(Profile* p, std::function<void(ICoreWebView2Profile*)> f);
+// For adding an extension: the answer is lost when the view it was asked through closes, as any page can.
+void WithHiddenView(Profile* p, std::function<void(ICoreWebView2Profile*)> f);
+std::function<void()> HoldHiddenView(Profile* p);  // keeps it open until the function is called
 void SyncProfile(Profile* p);                            // once per run: settings, and any extension the engine has lost
 void ApplyProfileSettings();
 bool ReadManifest(const std::wstring& dir, ExtInfo& e, std::wstring& err);

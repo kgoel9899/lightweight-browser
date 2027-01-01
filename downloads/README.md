@@ -39,8 +39,8 @@ No outside company has reviewed it.
 `Get-FileHash .\Feather-Setup-1.0.1.exe` and compare the SHA-256:
 
 ```
-dea61925cc3f7be7ec9d696a25225a32c7197ddb9709b57af7fede5344fc4a0d  Feather-Setup-1.0.1.exe
-28f0326f5033ad5aa8bae6ccc7043a4fe650aa15453661c6d1a72d0d4c352e67  FeatherRust-Setup-1.0.1.exe
+5b316e21a150293376f9c65ca9959e577b05dd5462dd05aaba33c8133d3c7a27  Feather-Setup-1.0.1.exe
+2806f4c991eb4a1a4cfb7e73f242d8e37769834f9be5bfc14b09ae84474ad972  FeatherRust-Setup-1.0.1.exe
 7b78b2f7ffadb1dbef33eca842d00ec0eebb5e23ee95ea9bc940ed3e40fdedc6  Feather-1.0.0.apk
 ```
 

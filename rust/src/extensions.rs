@@ -195,7 +195,7 @@ fn add_to_engine(p: &Rc<Profile>, dir: PathBuf, from_store: bool, done: Done) {
         }
     };
     let pid = p.id.clone();
-    with_profile(p, move |engine| {
+    with_hidden_view(p, move |engine| {
         let fail = |why: String, done: Done| {
             remove_tree(&dir);
             done(Err(why));
@@ -207,18 +207,7 @@ fn add_to_engine(p: &Rc<Profile>, dir: PathBuf, from_store: bool, done: Done) {
         let path = HSTRING::from(dir.as_os_str());
         // The engine may not answer. Whoever waits goes on after a while, and the extension still counts if it comes later.
         let told = Rc::new(Cell::new(Some(done)));
-        let over = {
-            let (pid, still) = (pid.clone(), Rc::new(Cell::new(true)));
-            move || {
-                if let Some(p) = app().profile(&pid).filter(|_| still.take()) {
-                    p.helper.busy.set(p.helper.busy.get() - 1);
-                }
-            }
-        };
-        if let Some(p) = app().profile(&pid) {
-            p.helper.busy.set(p.helper.busy.get() + 1);
-        }
-        later(5 * PATIENCE, over.clone());
+        let over = hold_hidden_view(&pid);
         let (late, name) = (told.clone(), e.name.clone());
         later(PATIENCE, move || {
             if let Some(done) = late.take() {
@@ -257,6 +246,7 @@ fn add_to_engine(p: &Rc<Profile>, dir: PathBuf, from_store: bool, done: Done) {
             p.save_exts();
             old.filter(|o| *o != dir).iter().for_each(|o| remove_tree(o));
             app().refresh();
+            crate::pages::show_extensions(&p);
             done(Ok(name));
         });
         if unsafe { p7.AddBrowserExtension(&path, finished) }.is_err() && let Some(done) = refused.take() {
@@ -418,7 +408,7 @@ pub fn store_id(url: &str) -> String {
 
 type Ask = Box<dyn FnOnce(Option<ICoreWebView2Profile>)>;
 
-/// A hidden web view for when no page of a profile is open. It's closed a little later, but not before the engine is done
+/// A hidden web view for what no page should be asked for, or when none is open. It's closed a little later, but not before the engine is done
 /// with an extension: its answer would never come.
 #[derive(Default)]
 pub struct Helper {
@@ -443,6 +433,24 @@ pub fn with_profile(p: &Profile, f: impl FnOnce(Option<ICoreWebView2Profile>) + 
     if let Some(web) = open.and_then(|t| t.web()) {
         return f(profile_of(web));
     }
+    with_hidden_view(p, f);
+}
+/// Keeps the hidden view open until what comes back is called.
+pub fn hold_hidden_view(pid: &str) -> impl Fn() + Clone + 'static + use<> {
+    let (pid, still) = (pid.to_string(), Rc::new(Cell::new(true)));
+    if let Some(p) = app().profile(&pid) {
+        p.helper.busy.set(p.helper.busy.get() + 1);
+    }
+    let over = move || {
+        if let Some(p) = app().profile(&pid).filter(|_| still.take()) {
+            p.helper.busy.set(p.helper.busy.get() - 1);
+        }
+    };
+    later(5 * PATIENCE, over.clone()); // not for ever
+    over
+}
+/// For adding an extension: the answer is lost when the view it was asked through closes, as any page can.
+pub fn with_hidden_view(p: &Profile, f: impl FnOnce(Option<ICoreWebView2Profile>) + 'static) {
     let h = &p.helper;
     let view = h.view.borrow().clone().filter(|_| now() - h.made.get() < 5.0);
     if let Some(c) = view {
