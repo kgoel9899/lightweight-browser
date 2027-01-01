@@ -80,7 +80,7 @@ jobs:
         run: node tests/run.mjs memory-saver
       - name: Install, run the installed copy, uninstall
         if: ${{ !cancelled() }}
-        run: ./tests/installer.ps1 ${{ matrix.version }}/build/${{ matrix.id }}-Setup-1.0.1.exe ${{ matrix.id }}
+        run: ./tests/installer.ps1 ${{ matrix.version }}/build/${{ matrix.id }}-Setup-1.0.2.exe ${{ matrix.id }}
       - name: Unit tests
         if: ${{ !cancelled() && matrix.version == 'rust' }}
         run: cargo test --manifest-path rust/Cargo.toml

@@ -73,3 +73,20 @@ The newest run of each version, on two machines of the same kind. Compare across
   no processor time.
 - When Feather was killed by force and started again seconds later, about one start in six took 5 seconds, because the
   engine was still closing. It didn't happen in 20 ordinary closes and starts.
+
+## With extensions
+
+Extensions take memory in any browser: each has a process of its own, and many also run in every page. Measured on a clean
+Windows PC on GitHub with 13 from the Chrome Web Store (among them three ad blockers, MetaMask, Grammarly, LanguageTool, Dark Reader and
+Adobe Acrobat) and one small page open:
+
+| | No extensions | 90 seconds after adding them |
+|---|---|---|
+| Feather 1.0.2 | 75 MB | 667 MB |
+| Feather 1.0.1 | 76 MB | 2,420 MB |
+| Google Chrome | 170 MB | 2,874 MB |
+
+Most of the difference is the welcome pages that they open when they're added. Chrome loads them all. In Feather they're tabs
+that load when they're picked. Once those pages are closed in Chrome, the two are closer.
+
+Run it again with the workflow's `real-extension-memory`.

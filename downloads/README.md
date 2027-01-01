@@ -6,8 +6,8 @@ Feather is a small, fast web browser that works like Chrome and uses much less m
 
 | You have | Pick |
 |---|---|
-| Windows 10 or 11 (64-bit) | [Feather-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.1.exe) |
-| Windows, and you'd like to try the Rust version | [FeatherRust-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.1.exe) (the same browser, and both can be installed side by side) |
+| Windows 10 or 11 (64-bit) | [Feather-Setup-1.0.2.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.2.exe) |
+| Windows, and you'd like to try the Rust version | [FeatherRust-Setup-1.0.2.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.2.exe) (the same browser, and both can be installed side by side) |
 | An Android phone, version 9 or newer | [Feather-1.0.0.apk](https://github.com/kgoel9899/lightweight-browser/raw/main/android/release/Feather-1.0.0.apk) ([steps](../android/INSTALL.md)) |
 
 ## Install it on Windows
@@ -36,11 +36,11 @@ not that it found something bad. You don't have to take our word for the rest:
 No outside company has reviewed it.
 
 **Check your download.** This shows whether you have the same file as the one here. In PowerShell, run
-`Get-FileHash .\Feather-Setup-1.0.1.exe` and compare the SHA-256:
+`Get-FileHash .\Feather-Setup-1.0.2.exe` and compare the SHA-256:
 
 ```
-5b316e21a150293376f9c65ca9959e577b05dd5462dd05aaba33c8133d3c7a27  Feather-Setup-1.0.1.exe
-2806f4c991eb4a1a4cfb7e73f242d8e37769834f9be5bfc14b09ae84474ad972  FeatherRust-Setup-1.0.1.exe
+f6965887e485f11d96026fd521c9f5c2d7f274e98d7caf9185db96ad16c30fda  Feather-Setup-1.0.2.exe
+e2bec1f0dcd9e1683cd9553dea27f598daa5119b3c76aa523ed12f2d6e9da0fc  FeatherRust-Setup-1.0.2.exe
 7b78b2f7ffadb1dbef33eca842d00ec0eebb5e23ee95ea9bc940ed3e40fdedc6  Feather-1.0.0.apk
 ```
 

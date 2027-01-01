@@ -11,7 +11,7 @@
 #include <memory>
 
 #define APP_NAME L"Feather"
-#define APP_VERSION L"1.0.1"
+#define APP_VERSION L"1.0.2"
 
 struct Window;
 struct Profile;

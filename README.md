@@ -64,8 +64,8 @@ And [on Android](android/README.md):
 
 | | Download | For |
 |---|---|---|
-| **Feather** | [Feather-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.1.exe) | Windows 10 and 11, 64-bit. Pick this one if you're not sure. |
-| Feather Rust | [FeatherRust-Setup-1.0.1.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.1.exe) | The same browser, written in Rust |
+| **Feather** | [Feather-Setup-1.0.2.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/Feather-Setup-1.0.2.exe) | Windows 10 and 11, 64-bit. Pick this one if you're not sure. |
+| Feather Rust | [FeatherRust-Setup-1.0.2.exe](https://github.com/kgoel9899/lightweight-browser/raw/main/downloads/FeatherRust-Setup-1.0.2.exe) | The same browser, written in Rust |
 | Feather for Android | [Feather-1.0.0.apk](https://github.com/kgoel9899/lightweight-browser/raw/main/android/release/Feather-1.0.0.apk) | Android 9 and newer ([how to install it](android/INSTALL.md)) |
 
 **The installer isn't signed, so Windows says "Windows protected your PC".** Click **More info**, then **Run anyway**. The
@@ -81,8 +81,8 @@ On Linux, WSL or a GitHub Actions machine:
 
 ```sh
 sudo apt install g++-mingw-w64-x86-64-posix libz-mingw-w64-dev nsis make
-make -C cpp installer      # cpp/build/Feather.exe and Feather-Setup-1.0.1.exe
-make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.0.1.exe; needs rustup
+make -C cpp installer      # cpp/build/Feather.exe and Feather-Setup-1.0.2.exe
+make -C rust installer     # rust/build/FeatherRust.exe and FeatherRust-Setup-1.0.2.exe; needs rustup
 ```
 
 ## More
