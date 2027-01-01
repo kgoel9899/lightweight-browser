@@ -62,7 +62,7 @@ export default async ({ chrome, local, seen }) => {
   writeFileSync(join(local, file), '\ufeffname,url,username,password,note\r\nlocalhost,http://localhost:8123/login.html,kg@example.com,"pa""ss, word",\r\nexample.com,https://example.com/,someone,secret,"two\r\nlines"\r\napp,android://abc@com.example/,x,y,\r\n');
   await ui.go('feather://passwords', 1500); p = await attach(t => t.url.endsWith('/passwords'));
   await soon('the page for passwords opens', () => p.eval('!!document.querySelector("main .bar button.main")'));
-  await ui.tap(p, 'main .bar button.main'); await sleep(2500);
+  await ui.tap(p, 'main .bar button.main'); await sleep(5000);  // Windows' own window for picking a file can be slow
   await ui.type(seen(file)); await ui.key('Return', 1500);
   await soon('passwords come from Chrome\'s export', () => p.eval(text).then(t => t.includes('2 passwords added') && t.includes('kg@example.com')), () => p.eval(text));
   await ui.shot('passwords');
