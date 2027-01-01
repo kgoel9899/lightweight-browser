@@ -117,7 +117,7 @@ static Json FindSettings(const std::wstring& prof) {
   auto flag = [&](const Json& v, const wchar_t* k) { if (v.type == Json::Bool) set.Set(k, v.b); };
   const Json& start = p.At({L"session", L"restore_on_startup"});
   if (start.type == Json::Number) {
-    set.Set(L"restore", start.Int() == 1);
+    set.Set(L"reopen", start.Int() == 1);
     Json pages = Json::Arr();
     if (start.Int() == 4) for (auto& u : p.At({L"session", L"startup_urls"}).a) if (Starts(u.Str(), L"http")) pages.Push(u);
     say.Push(start.Int() == 1 ? L"last time\x2019s tabs at the start" : pages.a.empty() ? L"a new tab at the start" : Count(pages.a.size(), L"page") + L" opened at the start");

@@ -33,6 +33,7 @@ smooth shapes, no framework. An empty tab is a drawing, not a web page, so it ne
 | ad blocker | `adblock.cpp` | `adblock.rs` |
 | import from Chrome | `import.cpp` | `import.rs` |
 | passwords from Chrome | `passwords.cpp` | `passwords.rs` |
+| last time's tabs, and the popup that offers them | `last.cpp` | `last.rs` |
 | cookies that end with a session | `cookies.cpp` | `cookies.rs` |
 | settings, history, bookmarks | `store.cpp`, `json.cpp` | `store.rs` |
 | the browser's own pages | `pages.cpp` | `pages.rs` |
@@ -49,7 +50,8 @@ smooth shapes, no framework. An empty tab is a drawing, not a web page, so it ne
    place, with its back list.
 5. **Left alone:** the tab in front, tabs that play sound, use the camera or microphone, are loading or have
    something typed into them, and sites on the "always keep awake" list. Incognito tabs sleep but are never closed.
-6. **Lazy start.** Last time's tabs come back as tabs. Only the one in front loads.
+6. **Lazy start.** Feather starts with an empty tab, which needs no engine memory. Last time's tabs come back
+   only when you ask for them, and then only the one in front loads.
 
 The delays and the budget can be changed in Settings.
 
@@ -79,7 +81,7 @@ Feather; run the tool again to refresh them.
 
 ## Where things are kept
 
-`%LOCALAPPDATA%\Feather` (Rust: `%LOCALAPPDATA%\Feather Rust`): `settings.json`, `profiles.json`, `session.json`,
+`%LOCALAPPDATA%\Feather` (Rust: `%LOCALAPPDATA%\Feather Rust`): `settings.json`, `profiles.json`, `session.json`, `last-session.json`,
 `feather.log` (errors only, no addresses), one folder per profile under `Profiles`, and the engine's own data under
 `Engine`. The Store package keeps the same files in its own folder, `%LOCALAPPDATA%\Packages\<name>\LocalState`.
 Passwords and cookies are in the engine's data, encrypted by Windows for the signed-in user. Passwords brought over from

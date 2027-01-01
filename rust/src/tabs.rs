@@ -16,7 +16,7 @@ use crate::app::*;
 use crate::gfx::{Picture, rgb};
 use crate::util::*;
 use crate::window::Window;
-use crate::{cookies, extensions, find, keys, pages};
+use crate::{cookies, extensions, find, keys, last, pages};
 use crate::{on, once};
 
 /// Where a tab is in its life. Only `Live` and `Asleep` tabs have a web page in memory.
@@ -978,6 +978,9 @@ fn switch_view(t: &Rc<Tab>, url: &str) {
 
 pub fn go(t: &Rc<Tab>, url: &str, typed: bool) {
     let Some(w) = t.win() else { return };
+    if !url.is_empty() {
+        w.close_offer(); // the person has moved on
+    }
     match url {
         "" => return,
         "feather://downloads" => return show_downloads(&w),
@@ -1100,7 +1103,13 @@ pub fn set_muted(t: &Tab, on: bool) {
 
 pub fn reopen_closed(w: &Rc<Window>) {
     let a = app();
-    let Some(c) = a.closed.borrow_mut().pop() else { return };
+    let c = a.closed.borrow_mut().pop();
+    let Some(c) = c else {
+        if last::count() > 0 {
+            last::reopen(w);
+        }
+        return;
+    };
     let p = a.profile(&c.profile).unwrap_or_else(|| w.profile.clone());
     let w = if c.window || w.incognito || w.popup || w.profile.id != p.id { a.new_window(&p, false) } else { w.clone() };
     let t = new_tab(&w, &c.url, true);

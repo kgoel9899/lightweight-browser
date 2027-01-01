@@ -51,6 +51,12 @@ impl Theme {
     pub fn on_accent(&self) -> COLORREF {
         if self.dark { rgb(15, 30, 28) } else { WHITE }
     }
+    /// The accent colour under the pointer.
+    pub fn accent_hot(&self) -> COLORREF {
+        let to = if self.dark { 255 } else { 0 };
+        let mix = |shift: u32| ((((self.accent.0 >> shift) & 255) * 9 + to) / 10) as u8;
+        rgb(mix(0), mix(8), mix(16))
+    }
 }
 pub fn system_dark() -> bool {
     let (mut v, mut n) = (1u32, 4u32);

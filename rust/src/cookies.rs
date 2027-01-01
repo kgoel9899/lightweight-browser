@@ -1,8 +1,8 @@
 //! Cookies that end with a session.
 //!
-//! The engine deletes them whenever it closes, and it closes with the last page. Chrome keeps them when it opens last
-//! time's tabs again, and so does Feather: without them, websites forget sign-ins and "I'm not a robot" checks at every
-//! start. They're kept per profile, encrypted for the Windows account like the engine's own.
+//! The engine deletes them whenever it closes, and it closes with the last page. Without them,
+//! websites forget sign-ins and "I'm not a robot" checks at every start, so they're kept unless the person says otherwise
+//! in the settings. They're kept per profile, encrypted for the Windows account like the engine's own.
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -114,7 +114,7 @@ fn describe(l: &ICoreWebView2CookieList) -> windows::core::Result<Vec<Value>> {
 }
 
 pub fn keep(p: &Rc<Profile>, web: &ICoreWebView2, then: impl FnOnce() + 'static) {
-    if !app().set.borrow().restore {
+    if !app().set.borrow().keep_cookies {
         forget(p);
         return then();
     }
@@ -157,7 +157,7 @@ pub fn restore(t: &Tab, then: impl FnOnce() + 'static) {
     };
     let list = || -> Option<Vec<Value>> { serde_json::from_slice(&crypt(&std::fs::read(file(&p)).ok()?, false)?).ok() };
     let Some(m) = t.web().and_then(|w| manager(&w)) else { return done() };
-    let Some(list) = list().filter(|_| app().set.borrow().restore) else { return done() };
+    let Some(list) = list().filter(|_| app().set.borrow().keep_cookies) else { return done() };
     for c in &list {
         let s = |i: usize| HSTRING::from(c[i].as_str().unwrap_or_default());
         let yes = |i: usize| c[i].as_bool().unwrap_or_default();

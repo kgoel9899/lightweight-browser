@@ -9,7 +9,7 @@ The same as Chrome's on Windows. The list is also in the browser: press F1.
 | Ctrl+T | New tab |
 | Ctrl+N | New window |
 | Ctrl+Shift+N | New incognito window |
-| Ctrl+Shift+T | Reopen the last closed tab or window |
+| Ctrl+Shift+T | Reopen the last closed tab or window, or last time's tabs |
 | Ctrl+W or Ctrl+F4 | Close the tab |
 | Ctrl+Shift+W | Close the window |
 | Ctrl+Tab or Ctrl+PgDn | Next tab |

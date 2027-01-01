@@ -19,7 +19,7 @@ use crate::store::Bookmark;
 use crate::tabs::{self, Tab, TabState};
 use crate::util::*;
 use crate::window::Window;
-use crate::{extensions, import, keys, memory, once, passwords};
+use crate::{extensions, import, keys, last, memory, once, passwords};
 
 const INSIDE: &str = "https://feather.internal/";
 const OWN: &str = "feather://";
@@ -299,6 +299,7 @@ fn remove_profile(q: &Rc<Profile>) {
     });
     remove_tree(&q.dir);
     a.closed.borrow_mut().retain(|c| c.profile != q.id);
+    last::forget(q);
     a.profiles.borrow_mut().retain(|p| p.id != q.id);
     a.save_profiles();
 }
@@ -345,6 +346,7 @@ fn clear(tab: i32, p: &Rc<Profile>, m: &Value) {
             "history" => {
                 p.history.borrow_mut().clear(from);
                 app().closed.borrow_mut().retain(|c| c.profile != p.id);
+                last::forget(p);
                 if since == 0 {
                     p.forget_icons();
                 }

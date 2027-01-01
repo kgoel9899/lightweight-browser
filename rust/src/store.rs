@@ -372,8 +372,9 @@ impl Bookmarks {
 pub struct Settings {
     pub file: PathBuf,
     // Start
-    pub restore: bool, // open the last tabs again
-    pub start_pages: Vec<String>, // opened at the start, when `restore` is off
+    pub reopen: bool, // open the last tabs again without asking: see last.rs
+    pub keep_cookies: bool, // also those that end with a session: see cookies.rs
+    pub start_pages: Vec<String>, // opened at the start, when `reopen` is off
     pub home: String,  // "" = new tab page
     pub home_button: bool,
     pub bookmarks_bar: bool, // always; it always shows on the new tab page, as in Chrome
@@ -396,7 +397,8 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             file: PathBuf::new(),
-            restore: true,
+            reopen: false,
+            keep_cookies: true,
             start_pages: vec![],
             home: String::new(),
             home_button: false,
@@ -430,7 +432,7 @@ impl Settings {
     }
     pub fn to_json(&self) -> Value {
         json!({
-            "restore": self.restore, "startPages": self.start_pages, "home": self.home, "homeButton": self.home_button, "bookmarksBar": self.bookmarks_bar,
+            "reopen": self.reopen, "keepCookies": self.keep_cookies, "startPages": self.start_pages, "home": self.home, "homeButton": self.home_button, "bookmarksBar": self.bookmarks_bar,
             "search": self.search, "searchName": self.search_name, "suggest": self.suggest,
             "sleepAfter": self.sleep_after, "discardAfter": self.discard_after, "budgetMb": self.budget_mb, "showMemory": self.show_memory,
             "neverSleep": self.never_sleep, "adblock": self.adblock, "adsAllowed": self.ads_allowed, "tracking": self.tracking, "theme": self.theme, "passwords": self.passwords,
@@ -439,7 +441,11 @@ impl Settings {
     /// Takes over the settings that `j` has and leaves the others.
     pub fn update(&mut self, j: &Value) {
         let flag = |k: &str, v: &mut bool| *v = j.truth(k, *v);
-        flag("restore", &mut self.restore);
+        // Older versions had one setting for both, and last time's tabs always won over the start pages.
+        flag("restore", &mut self.keep_cookies);
+        let had_tabs = j.truth("restore", false) && !j["reopen"].is_boolean();
+        flag("reopen", &mut self.reopen);
+        flag("keepCookies", &mut self.keep_cookies);
         flag("homeButton", &mut self.home_button);
         flag("bookmarksBar", &mut self.bookmarks_bar);
         flag("suggest", &mut self.suggest);
@@ -452,7 +458,7 @@ impl Settings {
         num("budgetMb", &mut self.budget_mb, 0, 65536);
         num("tracking", &mut self.tracking, 0, 3);
         num("theme", &mut self.theme, 0, 2);
-        if let Some(l) = j["startPages"].as_array() {
+        if let Some(l) = j["startPages"].as_array().filter(|_| !had_tabs) {
             self.start_pages = l.iter().filter_map(Value::as_str).map(fix_url).filter(|u| u.starts_with("http")).take(20).collect();
         }
         if let Some(h) = j["home"].as_str() {
@@ -531,8 +537,14 @@ mod tests {
     #[test]
     fn settings_ignore_bad_values() {
         let mut s = Settings::default();
-        s.update(&json!({"sleepAfter": 1, "search": "nonsense", "theme": 9, "neverSleep": [" Mail.Google.com ", ""], "restore": "yes"}));
-        assert_eq!((s.sleep_after, s.theme, s.restore), (5, 2, true));
+        s.update(&json!({"sleepAfter": 1, "search": "nonsense", "theme": 9, "neverSleep": [" Mail.Google.com ", ""], "reopen": "yes"}));
+        assert_eq!((s.sleep_after, s.theme, s.reopen), (5, 2, false));
+        // From before there were two settings.
+        s.update(&json!({"restore": false, "startPages": ["https://example.com/"]}));
+        assert_eq!((s.reopen, s.keep_cookies, s.start_pages.len()), (false, false, 1));
+        let mut s = Settings::default();
+        s.update(&json!({"restore": true, "startPages": ["https://example.com/"]}));
+        assert_eq!((s.reopen, s.keep_cookies, s.start_pages.len()), (false, true, 0));
         assert!(s.search.contains("google"));
         assert_eq!(s.never_sleep, ["mail.google.com"]);
     }

@@ -67,6 +67,7 @@ pub struct App {
     pub profiles: RefCell<Vec<Rc<Profile>>>,
     pub windows: RefCell<Vec<Rc<Window>>>,
     pub closed: RefCell<Vec<ClosedTab>>,
+    pub last: crate::last::Last,
     pub env: RefCell<Option<ICoreWebView2Environment>>,
     pub engine_version: RefCell<String>,
     engine_starting: Cell<bool>,
@@ -158,6 +159,7 @@ impl App {
             profiles: RefCell::default(),
             windows: RefCell::default(),
             closed: RefCell::default(),
+            last: Default::default(),
             env: RefCell::default(),
             engine_version: RefCell::default(),
             engine_starting: Cell::default(),
@@ -272,25 +274,44 @@ impl App {
         }
     }
 
-    pub fn restore_session(&self) -> bool {
-        let Some(Value::Array(list)) = load_json(&self.data_dir.join("session.json")) else { return false };
+    fn window_at(p: &Rc<Profile>, j: &Value) -> Rc<Window> {
+        let n = |k: &str, or| j.int(k, or) as i32;
+        let r = RECT { left: n("x", 0), top: n("y", 0), right: n("x", 0) + n("w", 1100).max(400), bottom: n("y", 0) + n("h", 760).max(300) };
+        Window::open(p.clone(), false, false, Some(r), if j.truth("max", false) { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL })
+    }
+    /// The first window of a start: where it was last time.
+    pub fn first_window(&self, p: &Rc<Profile>, incognito: bool) -> Rc<Window> {
+        match self.last.place.take().filter(|_| !incognito) {
+            Some(j) => Self::window_at(p, &j),
+            None => self.new_window(p, incognito),
+        }
+    }
+
+    /// Opens windows as `save_session` wrote them. `into` takes the first one's tabs, and its empty tab goes.
+    pub fn open_session(&self, list: &[Value], mut into: Option<&Rc<Window>>) -> bool {
         let mut any = false;
-        for j in &list {
+        for j in list {
             let Some(p) = self.profile(&j.str("profile")) else { continue };
             let tabs = j.list("tabs");
             if tabs.is_empty() {
                 continue;
             }
-            let n = |k: &str, or| j.int(k, or) as i32;
-            let r = RECT { left: n("x", 0), top: n("y", 0), right: n("x", 0) + n("w", 1100).max(400), bottom: n("y", 0) + n("h", 760).max(300) };
-            let w = Window::open(p.clone(), false, false, Some(r), if j.truth("max", false) { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
+            let used = if into.is_some_and(|w| !w.incognito && !w.popup && w.profile.id == p.id) { into.take() } else { None };
+            let w = used.cloned().unwrap_or_else(|| Self::window_at(&p, j));
+            let blank = w.tabs.borrow().first().filter(|t| w.tabs.borrow().len() == 1 && t.state.get() == TabState::Empty).cloned();
             // Only the tab in front loads its page. The rest open when they're picked.
-            for k in tabs {
-                add_resting(&w, &k.str("url"), &k.str("title")).pinned.set(k.truth("pinned", false));
+            let new: Vec<Rc<Tab>> = tabs.iter().map(|k| {
+                let t = add_resting(&w, &k.str("url"), &k.str("title"));
+                t.pinned.set(k.truth("pinned", false));
+                t
+            }).collect();
+            if used.is_some() {
+                w.tabs.borrow_mut().sort_by_key(|t| !t.pinned.get());
             }
-            let act = (n("active", 0).max(0) as usize).min(tabs.len() - 1);
-            let front = w.tabs.borrow()[act].clone();
-            tabs::activate(&w, &front);
+            tabs::activate(&w, &new[(j.int("active", 0).max(0) as usize).min(new.len() - 1)]);
+            if let Some(t) = blank {
+                tabs::close(&t, false);
+            }
             any = true;
         }
         any
@@ -368,7 +389,7 @@ impl App {
                 self.closed.borrow_mut().push(ClosedTab { url: first.url(), title: first.title(), back: first.back.borrow().clone(), window: true, rest, profile: w.profile.id.clone() });
             }
         }
-        // Closing the last ordinary window keeps its tabs for next time, as Chrome does.
+        // The tabs of the last ordinary window are what the next start offers.
         let last = ordinary(w) && self.windows().iter().filter(|x| ordinary(x)).count() == 1;
         if last {
             self.save_session();

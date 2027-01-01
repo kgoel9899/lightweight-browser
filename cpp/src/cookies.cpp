@@ -1,6 +1,6 @@
-// Cookies that end with a session. The engine deletes them whenever it closes, and it closes with the last page. Chrome
-// keeps them when it opens last time's tabs again, and so does Feather: without them, websites forget sign-ins and
-// "I'm not a robot" checks at every start. They're kept per profile, encrypted for the Windows account like the engine's own.
+// Cookies that end with a session. The engine deletes them whenever it closes, and it closes with the last page. Without
+// them, websites forget sign-ins and "I'm not a robot" checks at every start, so they're kept unless the person says
+// otherwise in the settings. They're kept per profile, encrypted for the Windows account like the engine's own.
 #include "app.h"
 
 #include <wincrypt.h>
@@ -37,9 +37,9 @@ static ICoreWebView2* PageOf(Profile* p, const Tab* but = nullptr) {
 bool LastPage(Tab* t) { return Counts(t, t->win->profile) && !PageOf(t->win->profile, t); }
 
 void KeepCookies(Profile* p, ICoreWebView2* web, std::function<void()> then) {
-  if (!g.set.restore) DeleteFileW(File(p).c_str());
+  if (!g.set.keepCookies) DeleteFileW(File(p).c_str());
   auto m = Manager(web);
-  if (!g.set.restore || p->cookies != Profile::Ready || !m) { then(); return; }
+  if (!g.set.keepCookies || p->cookies != Profile::Ready || !m) { then(); return; }
   std::wstring pid = p->id;
   HRESULT hr = m->GetCookies(L"", Cb<ICoreWebView2GetCookiesCompletedHandler>([pid, then](HRESULT hr, ICoreWebView2CookieList* l) {
     Profile* p = FindProfile(pid);
@@ -88,7 +88,7 @@ void RestoreCookies(Tab* t, std::function<void()> then) {
   std::string sealed, text;
   Json a;
   auto m = Manager(t->web.Get());
-  if (!g.set.restore || !m || !ReadAll(File(p), sealed) || !Crypt(sealed, text, false) || !Json::Parse(Wide(text), a)) { done(); return; }
+  if (!g.set.keepCookies || !m || !ReadAll(File(p), sealed) || !Crypt(sealed, text, false) || !Json::Parse(Wide(text), a)) { done(); return; }
   for (auto& j : a.a) {
     ComPtr<ICoreWebView2Cookie> c;
     if (j.a.size() != 7 || FAILED(m->CreateCookie(j.a[0].s.c_str(), j.a[1].s.c_str(), j.a[2].s.c_str(), j.a[3].s.c_str(), &c))) continue;

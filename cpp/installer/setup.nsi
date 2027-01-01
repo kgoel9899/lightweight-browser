@@ -17,7 +17,7 @@ RequestExecutionLevel user
   !define WNDCLASS "FeatherWindow"
 !endif
 !ifndef VERSION
-  !define VERSION "1.0.0"
+  !define VERSION "1.0.1"
 !endif
 !ifndef BIN
   !define BIN "../build"

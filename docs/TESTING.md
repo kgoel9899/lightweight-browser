@@ -10,6 +10,7 @@ page. Screenshots and figures from the newest run are on the
 | `shortcuts` | new, close, reopen and switch tabs, typing an address, links, back and forward, reload, zoom |
 | `windows-and-pages` | history, bookmarks, help, new and incognito windows, full screen, find, every own page |
 | `menus-and-session` | address completion, menus by keyboard, dragging and pinning tabs, tabs coming back after a restart |
+| `starting-again` | the empty start, the popup that offers last time's tabs, and what answers it |
 | `import-and-extensions` | bookmarks, history and extensions from a made-up Chrome profile; running, opening and removing an extension |
 | `everything-from-chrome` | settings, permissions, zoom, open tabs, extension data and passwords from Chrome |
 | `ad-blocker` | what's blocked, what isn't, and the switch for each site |

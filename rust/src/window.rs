@@ -79,6 +79,7 @@ pub struct Window {
     pub tiles: RefCell<Vec<String>>, // addresses on the new tab page
     pub omni: Omni,
     pub find: Find,
+    pub offer: crate::last::Offer,
 }
 
 thread_local! {
@@ -240,6 +241,7 @@ impl Window {
         if self.list_open() {
             self.show_list();
         }
+        self.place_offer();
     }
 
     pub fn find_w(&self) -> i32 {
@@ -510,6 +512,7 @@ impl Window {
             tiles: RefCell::default(),
             omni: Omni::default(),
             find: Find::default(),
+            offer: Default::default(),
         });
         app().windows.borrow_mut().push(w.clone());
         w.create(at, show);
@@ -734,6 +737,7 @@ impl Window {
                     let _ = unsafe { c.NotifyParentWindowPositionChanged() };
                 }
                 self.hide_list();
+                self.place_offer();
                 app().session_dirty.set(true);
                 None
             }
@@ -942,6 +946,7 @@ impl Window {
                 self.set_active(None);
                 self.tabs.take();
                 self.destroy_list();
+                self.close_offer();
                 Some(0)
             }
             WM_NCDESTROY => {
@@ -1015,6 +1020,7 @@ fn register_classes() {
         RegisterClassExW(&c);
         simple_class(w!("FeatherRustToast"), toast_proc, WNDCLASS_STYLES(0));
         simple_class(omnibox::LIST_CLASS, omnibox::list_proc, CS_DROPSHADOW);
+        simple_class(crate::last::OFFER_CLASS, crate::last::offer_proc, CS_DROPSHADOW);
         simple_class(extensions::POPUP_CLASS, extensions::popup_proc, CS_DROPSHADOW);
     }
 }

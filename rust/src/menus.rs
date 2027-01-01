@@ -15,7 +15,7 @@ use crate::store::Bookmark;
 use crate::tabs::{self, NavEntry, Tab, TabState};
 use crate::util::*;
 use crate::window::{Hit, Window};
-use crate::{adblock, extensions, memory, pages};
+use crate::{adblock, extensions, last, memory, pages};
 
 type Action = Box<dyn FnOnce()>;
 
@@ -166,6 +166,11 @@ impl Window {
             let closed = app().closed.borrow();
             h.add("History\tCtrl+H", w.page("history"));
             h.add_if(!closed.is_empty(), "Reopen closed tab\tCtrl+Shift+T", w.does(tabs::reopen_closed));
+            match last::count() {
+                0 => {}
+                1 => h.add("Reopen last time’s tab", w.does(last::reopen)),
+                n => h.add(&format!("Reopen last time’s {n} tabs"), w.does(last::reopen)),
+            }
             h.line();
             for c in closed.iter().rev().take(8) {
                 let u = c.url.clone();
@@ -278,7 +283,7 @@ impl Window {
             l.iter().for_each(|x| tabs::close(x, true));
         }));
         m.line();
-        m.add_if(!app().closed.borrow().is_empty(), "Reopen closed tab\tCtrl+Shift+T", w.does(tabs::reopen_closed));
+        m.add_if(!app().closed.borrow().is_empty() || last::count() > 0, "Reopen closed tab\tCtrl+Shift+T", w.does(tabs::reopen_closed));
         m.add("Bookmark all tabs…\tCtrl+Shift+D", w.does(keys::bookmark_all));
         m.run(w.hwnd(), at, false);
     }

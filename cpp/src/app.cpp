@@ -163,21 +163,28 @@ void AddResting(Window* w, const std::vector<NavEntry>& v) {
   w->Redraw(true);
 }
 
-bool RestoreSession() {
-  Json a;
-  if (!LoadJson(Join(g.dataDir, L"session.json"), a) || !a.IsArray() || a.a.empty()) return false;
+static Window* WindowAt(Profile* p, const Json& j) {
+  RECT r = {j[L"x"].Int(), j[L"y"].Int(), 0, 0};
+  r.right = r.left + max(400, j[L"w"].Int(1100));
+  r.bottom = r.top + max(300, j[L"h"].Int(760));
+  auto o = std::make_unique<Window>();
+  Window* w = o.get();
+  w->profile = p;
+  g.windows.push_back(std::move(o));
+  w->Create(&r, true, j[L"max"].Truth() ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
+  return w;
+}
+
+// `into`: a window that takes the first one's tabs. Its empty tab goes.
+bool OpenSession(const Json& a, Window* into) {
   bool any = false;
   for (auto& j : a.a) {
     Profile* p = FindProfile(j[L"profile"].Str());
     if (!p || j[L"tabs"].a.empty()) continue;
-    RECT r = {j[L"x"].Int(), j[L"y"].Int(), 0, 0};
-    r.right = r.left + max(400, j[L"w"].Int(1100));
-    r.bottom = r.top + max(300, j[L"h"].Int(760));
-    auto o = std::make_unique<Window>();
-    Window* w = o.get();
-    w->profile = p;
-    g.windows.push_back(std::move(o));
-    w->Create(&r, true, j[L"max"].Truth() ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
+    const bool use = into && !into->incognito && !into->popup && into->profile == p;
+    Window* w = use ? into : WindowAt(p, j);
+    Tab* blank = use && w->tabs.size() == 1 && w->tabs[0]->state == TabState::Empty ? w->tabs[0].get() : nullptr;
+    if (use) into = nullptr;
     // Only the tab in front loads its page. The rest open when they're picked.
     int act = min(max(0, j[L"active"].Int()), (int)j[L"tabs"].a.size() - 1), i = 0;
     Tab* front = nullptr;
@@ -186,7 +193,9 @@ bool RestoreSession() {
       t->pinned = k[L"pinned"].Truth();
       if (i++ == act) front = t;
     }
+    if (use) std::stable_partition(w->tabs.begin(), w->tabs.end(), [](const std::unique_ptr<Tab>& t) { return t->pinned; });
     Activate(w, front);
+    if (blank) CloseTab(blank, false);
     any = true;
   }
   return any;
@@ -269,7 +278,7 @@ void CloseWindowNow(Window* w) {
   }
   int normal = 0;
   for (auto& x : g.windows) normal += !x->incognito && !x->popup;
-  // Closing the last ordinary window keeps its tabs for next time, as Chrome does.
+  // The tabs of the last ordinary window are what the next start offers.
   if (!w->incognito && !w->popup && normal == 1) SaveSession();
   else g.sessionDirty = true;
   if (normal == 1 && !w->incognito && !w->popup) g.quitting = g.windows.size() == 1;
@@ -323,15 +332,17 @@ static void Open(const Args& a, bool first) {
   if (!a.incognito && !a.newWindow && !first)
     for (auto& x : g.windows) if (!x->incognito && !x->popup && x->profile == p && (!w || x.get() == g.front)) w = x.get();
   bool restored = false;
-  if (first && !a.incognito && g.set.restore && RestoreSession()) {
+  Json before;
+  if (first && !a.incognito && g.set.reopen && LoadJson(Join(g.dataDir, L"session.json"), before) && OpenSession(before)) {
     restored = true;
     for (auto& x : g.windows) if (!x->incognito) w = x.get();
   }
   bool fresh = !w;
-  if (fresh) w = NewWindow(p, a.incognito);
+  if (fresh) w = first && !a.incognito && g.place.IsObject() ? WindowAt(p, g.place) : NewWindow(p, a.incognito);
   if (first && a.urls.empty() && !restored && !a.incognito && !g.set.startPages.empty()) for (auto& u : g.set.startPages) NewTab(w, u, w->tabs.empty());
-  else if (a.urls.empty() && !restored && (fresh || !first)) NewTab(w, g.set.home.empty() ? L"" : g.set.home, true);
+  else if (a.urls.empty() && !restored && (fresh || !first)) NewTab(w, L"", true);
   for (auto& u : a.urls) NewTab(w, u, true);
+  if (first) w->OfferLast();
   if (!first) {
     if (IsIconic(w->hwnd)) ShowWindow(w->hwnd, SW_RESTORE);
     SetForegroundWindow(w->hwnd);
@@ -419,6 +430,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
   }
   if (g.profiles.empty()) { AddProfile(L"Default", L"Person 1", 0); SaveProfiles(); }
 
+  TakeLast();
   Open(a, true);
   WithEngine([] {});  // warm the engine up while the first page is being picked
   SetCoalescableTimer(g.msg, kTick, 5000, nullptr, 2000);

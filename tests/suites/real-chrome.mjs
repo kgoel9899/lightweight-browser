@@ -41,6 +41,6 @@ export default async ({ local }) => {
   await soon('everything comes over', async () => /[23] tabs added/.test(await p.eval(text)), () => p.eval(text), 30000);
   await sleep(500); await ui.shot('real-chrome-done');
   const s = JSON.parse(readFileSync(join(local, 'settings.json'), 'utf8'));
-  check('home page, home button, bookmarks bar, theme and start pages are Chrome\'s', s.home === 'https://example.com/home' && s.homeButton && s.bookmarksBar && !s.suggest && s.theme === 2 && !s.restore && s.startPages[0] === 'https://example.com/start', s);
+  check('home page, home button, bookmarks bar, theme and start pages are Chrome\'s', s.home === 'https://example.com/home' && s.homeButton && s.bookmarksBar && !s.suggest && s.theme === 2 && !s.reopen && s.startPages[0] === 'https://example.com/start', s);
   check('so is the zoom', JSON.parse(readFileSync(join(local, 'Profiles/Default/zoom.json'), 'utf8')).localhost === 1.1);
 };

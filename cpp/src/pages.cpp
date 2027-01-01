@@ -141,6 +141,7 @@ static void Clear(int tab, Profile* p, const Json& m) {
     if (s == L"history") {
       p->history.Clear(from);
       g.closed.erase(std::remove_if(g.closed.begin(), g.closed.end(), [&](const ClosedTab& c) { return c.profile == p->id; }), g.closed.end());
+      ForgetLast(p);
       kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY | COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY;
       if (!since) { RemoveTree(Join(p->dir, L"Icons")); for (auto& i : p->icons) if (i.second) DeleteObject(i.second); p->icons.clear(); }
     }
@@ -263,6 +264,7 @@ void PageMessage(Tab* t, const Json& m) {
     });
     RemoveTree(q->dir);
     g.closed.erase(std::remove_if(g.closed.begin(), g.closed.end(), [&](const ClosedTab& k) { return k.profile == q->id; }), g.closed.end());
+    ForgetLast(q);
     for (size_t i = 0; i < g.profiles.size(); ++i) if (g.profiles[i].get() == q) { g.profiles.erase(g.profiles.begin() + i); break; }
     SaveProfiles();
     SendProfiles(id, p);

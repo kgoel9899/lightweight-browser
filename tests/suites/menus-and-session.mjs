@@ -1,7 +1,7 @@
-import { ui, check, soon, attach, sleep, targets } from '../lib/ui.mjs';
+import { ui, again, check, soon, attach, sleep } from '../lib/ui.mjs';
 const title = (name, t) => soon(name, async () => (await ui.title()).startsWith(t), ui.title);
 const tabs = (name, n) => soon(name, async () => (await ui.pages()).length === n, ui.pages);
-export default async ({ start, ended }) => {
+export default async run => {
   await ui.go('localhost:8123/a.html'); await title('the page opens', 'Page A');
   // Address bar
   await ui.go('localhost:8123/b.html'); await title('and another', 'Page B');
@@ -23,11 +23,10 @@ export default async ({ start, ended }) => {
   // Closing and starting again
   let p = await attach(t => /8123\/(a.html)?$/.test(t.url)); await p.eval('document.cookie = "session=kept"'); p.close();
   await sleep(16000); // the session is written every 15 seconds; this also proves that closing isn't the only time
-  await ui.key('ctrl+shift+w', 500); await soon('closing the last window ends the browser', async () => ended(), undefined, 15000);
-  for (let i = 0; i < 60 && await targets().then(() => true, () => false); i++) await sleep(250); // the old engine is still closing
-  await sleep(1000); start();
-  await soon('it starts again', async () => (await targets().catch(() => [])).some(t => t.url.includes('8123')), undefined, 30000);
-  await ui.front(); await title('with the tab that was in front', 'Page A');
+  await again(run);
+  await title('it starts with an empty tab, as Chrome does', 'New tab'); check('and with no page loaded', (await ui.pages().catch(() => [])).length === 0, await ui.pages().catch(() => []));
+  check('a popup offers the tabs', await ui.offered()); await ui.shot('reopen');
+  await ui.reopen(); await title('which brings back the one that was in front', 'Page A');
   check('without loading the others', (await ui.pages()).length === 1, await ui.pages());
   p = await attach(t => /8123\/(a.html)?$/.test(t.url)); check('websites remember what they knew', /session=kept/.test(await p.eval('document.cookie')), await p.eval('document.cookie')); p.close();
   await ui.key('ctrl+2'); await title('they open when picked', 'Page B');

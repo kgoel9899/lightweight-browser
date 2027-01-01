@@ -56,6 +56,10 @@ export const ui = {
   async shield() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 160, top + 62); await sleep(800); },
   // The key, left of the shield, on a site with a saved password.
   async fillLogin() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 192, top + 62); await sleep(800); },
+  // The popup that offers last time's tabs: is it there, and its two buttons.
+  async offered() { const [, top, right] = (await ask('rect')).split(' ').map(Number); return /^(0b7a6c|5ec8b4)/i.test(await ask('pixel', `${right - 112} ${top + 180}`)); },
+  async reopen() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 78, top + 180); await sleep(1500); },
+  async decline() { const [, top, right] = (await ask('rect')).split(' ').map(Number); await ui.click(right - 42, top + 110); await sleep(700); },
   // The colour at a point of the screen, as rrggbb.
   pixel: (x, y) => ask('pixel', `${x} ${y}`),
   shot: async name => { await ask('shot', out + name + '.png'); },
@@ -80,5 +84,12 @@ export async function soon(name, test, got, ms = 15000) {
   while (!ok && Date.now() < end) { await sleep(150); ok = await test(); }
   check(name, ok, ok ? undefined : await got?.());
   return ok;
+}
+// Closes the last window and waits until the engine has gone too, then starts again with an empty tab.
+export async function again({ start, ended }, ...urls) {
+  await ui.key('ctrl+shift+w', 500);
+  await soon('closing the last window ends the browser', async () => ended(), undefined, 15000);
+  for (let i = 0; i < 60 && await targets().then(() => true, () => false); i++) await sleep(250);
+  await sleep(1000); start(...urls); await sleep(2500); await ui.front(); await sleep(300);
 }
 export { attach, sleep, targets };

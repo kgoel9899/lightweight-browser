@@ -225,6 +225,7 @@ void Window::Layout() {
     SetWindowPos(findEdit, nullptr, S(42), y + S(10), max(10, w - S(98)), S(20), SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   } else if (findEdit) ShowWindow(findEdit, SW_HIDE);
   if (list && IsWindowVisible(list)) ShowList();
+  PlaceOffer();
 }
 
 void Window::Paint(HDC dc) {
@@ -916,6 +917,7 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_MOVE: case WM_MOVING:
       if (w->active && w->active->ctrl) w->active->ctrl->NotifyParentWindowPositionChanged();
       w->HideList();
+      w->PlaceOffer();
       g.sessionDirty = true;
       break;
     case WM_GETMINMAXINFO: { auto* i = (MINMAXINFO*)lp; i->ptMinTrackSize = {w->S(w->popup ? 260 : 420), w->S(240)}; break; }
@@ -1066,7 +1068,7 @@ static LRESULT CALLBACK WinProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     case WM_QUERYENDSESSION: SaveSession(); return TRUE;
     case WM_CLOSE: CloseWindowNow(w); return 0;
-    case WM_DESTROY: w->active = nullptr; w->tabs.clear(); if (w->list) DestroyWindow(w->list); return 0;
+    case WM_DESTROY: w->active = nullptr; w->tabs.clear(); if (w->list) DestroyWindow(w->list); w->CloseOffer(); return 0;
     case WM_NCDESTROY: {
       SetWindowLongPtrW(h, GWLP_USERDATA, 0);
       for (HFONT f : {w->font, w->fontBold, w->fontSmall, w->fontBig, w->fontEdit}) if (f) DeleteObject(f);
@@ -1134,6 +1136,25 @@ void Window::Create(const RECT* where, bool show, int showCmd) {
   shownAt = GetTickCount64();
   if (show) { ShowWindow(hwnd, showCmd); UpdateWindow(hwnd); if (!popup || showCmd == SW_SHOWNORMAL) SetForegroundWindow(hwnd); }
   if (!popup) g.front = this;
+}
+
+// The popup that offers last time's tabs.
+void Window::PaintOffer(HDC dc) {
+  RECT r;
+  GetClientRect(offer, &r);
+  Fill(dc, r, th.line);
+  Graphics gr(dc);
+  gr.SetSmoothingMode(SmoothingModeAntiAlias);
+  gr.SetPixelOffsetMode(PixelOffsetModeHalf);
+  Round(gr, {1, 1, r.right - 1, r.bottom - 1}, (float)S(8), th.dark ? th.toolbar : RGB(255, 255, 255));
+  Text(dc, L"Reopen your tabs?", {S(18), S(10), offerNo.left, S(36)}, th.text, fontBold);
+  const int n = LastTabs();
+  Text(dc, n == 1 ? L"You had 1 tab open last time." : Fmt(L"You had %d tabs open last time.", n), {S(18), S(38), r.right - S(18), S(62)}, th.dim, font);
+  if (offerHot == 2) Round(gr, offerNo, (float)S(14), th.hover);
+  Icon(gr, IcClose, offerNo, (float)S(15), th.text, 1.3f);
+  Round(gr, offerYes, (float)S(16), th.accent);
+  if (offerHot == 1) { SolidBrush b(C(th.dark ? RGB(255, 255, 255) : RGB(0, 0, 0), 24)); GraphicsPath q; RoundPath(q, offerYes, (float)S(16)); gr.FillPath(&b, &q); }
+  Text(dc, L"Reopen", offerYes, th.dark ? RGB(15, 30, 28) : RGB(255, 255, 255), fontBold, DT_CENTER);
 }
 
 // The list under the address bar.

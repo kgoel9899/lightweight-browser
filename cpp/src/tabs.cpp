@@ -705,6 +705,7 @@ static void SwitchView(Tab* t, const std::wstring& url) {
 
 void Go(Tab* t, const std::wstring& url, bool typed) {
   if (url.empty()) return;
+  t->win->CloseOffer();  // the person has moved on
   if (url == L"feather://downloads") { ShowDownloads(t->win); return; }
   if (url == L"feather://newtab") {
     if (t->state != TabState::Empty) {
@@ -779,7 +780,7 @@ void Reload(Tab* t, bool hard) {
 }
 
 void ReopenClosed(Window* w) {
-  if (g.closed.empty()) return;
+  if (g.closed.empty()) { if (LastTabs()) ReopenLast(w); return; }
   ClosedTab c = std::move(g.closed.back());
   g.closed.pop_back();
   Profile* p = FindProfile(c.profile);

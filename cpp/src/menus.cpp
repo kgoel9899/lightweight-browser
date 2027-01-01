@@ -69,6 +69,7 @@ void Window::MainMenu(POINT at) {
   Menu h(m);
   h.Add(L"History\tCtrl+H", [w] { OpenOwn(w, L"history"); });
   h.Add(L"Reopen closed tab\tCtrl+Shift+T", [w] { ReopenClosed(w); }, !g.closed.empty());
+  if (int k = LastTabs()) h.Add(k == 1 ? L"Reopen last time\x2019s tab" : Fmt(L"Reopen last time\x2019s %d tabs", k), [w] { ReopenLast(w); });
   h.Line();
   int n = 0;
   for (size_t i = g.closed.size(); i-- > 0 && n < 8; ++n) {
@@ -175,7 +176,7 @@ void Window::TabMenu(int i, POINT at) {
     for (Tab* x : v) CloseTab(x);
   }), i + 1 < (int)tabs.size());
   m.Line();
-  m.Add(L"Reopen closed tab\tCtrl+Shift+T", [w] { ReopenClosed(w); }, !g.closed.empty());
+  m.Add(L"Reopen closed tab\tCtrl+Shift+T", [w] { ReopenClosed(w); }, !g.closed.empty() || LastTabs());
   m.Add(L"Bookmark all tabs\x2026\tCtrl+Shift+D", [w] { HandleKey(w, 'D', true, true, false, false); });
   m.Run(hwnd, at);
 }

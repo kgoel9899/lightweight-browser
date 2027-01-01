@@ -127,7 +127,7 @@ fn find_settings(profile: &Path) -> Settings {
             (_, 0) => "a new tab at the start".into(),
             (_, n) => format!("{} opened at the start", count(n, "page")),
         });
-        r.set.insert("restore".into(), (start == 1).into());
+        r.set.insert("reopen".into(), (start == 1).into());
         r.set.insert("startPages".into(), pages.into());
     }
     let home = at("/homepage");

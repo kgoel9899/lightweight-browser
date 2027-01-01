@@ -336,7 +336,8 @@ int Bookmarks::ImportChrome(const Json& c, const std::wstring& folderName) {
 
 Json Settings::ToJson() const {
   Json j = Json::Obj();
-  j.Set(L"restore", restore);
+  j.Set(L"reopen", reopen);
+  j.Set(L"keepCookies", keepCookies);
   j.Set(L"home", home);
   Json sp = Json::Arr();
   for (auto& u : startPages) sp.Push(u);
@@ -364,9 +365,13 @@ Json Settings::ToJson() const {
 }
 void Settings::FromJson(const Json& j) {
   auto clamp = [](int v, int a, int b) { return std::min(std::max(v, a), b); };
-  restore = j[L"restore"].Truth(restore);
+  // Older versions had one setting for both, and last time's tabs always won over the start pages.
+  if (const Json& old = j[L"restore"]; old.type == Json::Bool) keepCookies = old.b;
+  const bool hadTabs = j[L"restore"].Truth() && j[L"reopen"].type != Json::Bool;
+  reopen = j[L"reopen"].Truth(reopen);
+  keepCookies = j[L"keepCookies"].Truth(keepCookies);
   home = j[L"home"].Str(home);
-  if (j[L"startPages"].IsArray()) {
+  if (j[L"startPages"].IsArray() && !hadTabs) {
     startPages.clear();
     for (auto& u : j[L"startPages"].a) if (std::wstring f = FixUrl(u.Str()); Starts(f, L"http") && startPages.size() < 20) startPages.push_back(f);
   }

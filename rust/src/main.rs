@@ -10,6 +10,7 @@ mod find;
 mod gfx;
 mod import;
 mod keys;
+mod last;
 mod memory;
 mod menus;
 mod omnibox;
@@ -89,26 +90,27 @@ fn open(a: &Args, first: bool) {
     if !a.incognito && !a.new_window && !first {
         w = front.filter(fits).or_else(|| g.windows().into_iter().find(fits));
     }
-    let restore = g.set.borrow().restore;
-    let restored = first && !a.incognito && restore && g.restore_session();
+    let reopen = first && !a.incognito && g.set.borrow().reopen;
+    let restored = reopen && matches!(load_json(&g.data_dir.join("session.json")), Some(serde_json::Value::Array(l)) if g.open_session(&l, None));
     if restored {
         w = g.windows().into_iter().rfind(|w| !w.incognito);
     }
     let fresh = w.is_none();
-    let w = w.unwrap_or_else(|| g.new_window(&p, a.incognito));
+    let w = w.unwrap_or_else(|| if first { g.first_window(&p, a.incognito) } else { g.new_window(&p, a.incognito) });
     let start = g.set.borrow().start_pages.clone();
     if first && a.urls.is_empty() && !restored && !a.incognito && !start.is_empty() {
         for (i, u) in start.iter().enumerate() {
             tabs::new_tab(&w, u, i == 0);
         }
     } else if a.urls.is_empty() && !restored && (fresh || !first) {
-        let home = g.set.borrow().home.clone();
-        tabs::new_tab(&w, &home, true);
+        tabs::new_tab(&w, "", true);
     }
     for u in &a.urls {
         tabs::new_tab(&w, u, true);
     }
-    if !first {
+    if first {
+        w.offer_last();
+    } else {
         menus::bring_front(w.hwnd());
     }
 }
@@ -191,6 +193,7 @@ fn main() {
     std::panic::set_hook(Box::new(|p| app::log(&format!("stopped: {p}").replace('\n', " "))));
     unsafe { SetUnhandledExceptionFilter(Some(crashed)) };
     g.load_profiles();
+    last::take();
     open(&a, true);
     g.with_engine(|| {}); // warm the engine up while the first page is being picked
     unsafe {

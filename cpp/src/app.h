@@ -11,7 +11,7 @@
 #include <memory>
 
 #define APP_NAME L"Feather"
-#define APP_VERSION L"1.0.0"
+#define APP_VERSION L"1.0.1"
 
 struct Window;
 struct Profile;
@@ -133,6 +133,10 @@ struct Window {
   HWND findEdit = nullptr;
   bool finding = false;
   int findCount = 0, findAt = 0;
+  // Last time's tabs (last.cpp)
+  HWND offer = nullptr;
+  RECT offerYes = {}, offerNo = {};
+  int offerHot = 0;             // 1 yes, 2 no
   // Address bar
   std::vector<Suggestion> sug;
   int sugSel = -1;
@@ -180,6 +184,11 @@ struct Window {
   void PaintList(HDC dc);
   void Pick(int i, bool newTab, bool newWindow);
 
+  void OfferLast();
+  void PlaceOffer();
+  void CloseOffer();
+  void PaintOffer(HDC dc);
+
   bool Find(int dir);
   void FindChanged();
   void CloseFind();
@@ -207,6 +216,7 @@ struct App {
   std::vector<std::unique_ptr<Profile>> profiles;
   std::vector<std::unique_ptr<Window>> windows;
   std::vector<ClosedTab> closed;
+  Json last, place;                         // last time's windows, until they're opened again; where the first one was
   ComPtr<ICoreWebView2Environment> env;
   bool engineStarting = false, quitting = false, sessionDirty = false, inMenu = false;
   std::vector<std::function<void()>> whenEngine;
@@ -225,10 +235,16 @@ Profile* AddProfile(const std::wstring& id, const std::wstring& name, int color)
 Profile* FindProfile(const std::wstring& id);
 void SaveProfiles();
 void SaveSession();
-bool RestoreSession();
+bool OpenSession(const Json& windows, Window* into = nullptr);  // as SaveSession wrote them
 void AddResting(Window* w, const std::vector<NavEntry>& v);  // tabs that load when they're picked
 
-// cookies.cpp: the cookies that end with a session, kept like last time's tabs
+// last.cpp
+void TakeLast();
+int LastTabs();          // how many there are to open again
+void ReopenLast(Window* w);
+void ForgetLast(Profile* p);
+
+// cookies.cpp: the cookies that end with a session
 bool LastPage(Tab* t);   // is it the only page its profile has open?
 void KeepCookies(Profile* p, ICoreWebView2* web, std::function<void()> then);
 void RestoreCookies(Tab* t, std::function<void()> then);

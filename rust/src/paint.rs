@@ -7,6 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
 
 use crate::app::{NAME, app};
 use crate::gfx::*;
+use crate::last::Part;
 use crate::omnibox::Kind;
 use crate::tabs::TabState;
 use crate::util::*;
@@ -474,6 +475,23 @@ impl Window {
         g.round(b, s(18), th.accent);
         g.text("Reload", b, th.on_accent(), f.bold, Align::Center);
         self.hot_spot(b, Hit::Retry, 0);
+    }
+
+    /// The popup that offers last time's tabs.
+    pub fn paint_offer(&self, dc: HDC, r: RECT) {
+        let (th, f, o, s) = (self.theme.get(), self.fonts.get(), &self.offer, |v| self.s(v));
+        let (g, n, yes, no) = (Canvas::new(dc), crate::last::count(), o.yes.get(), o.no.get());
+        g.fill(r, th.line);
+        g.round(rect(1, 1, r.right - 1, r.bottom - 1), s(8), if th.dark { th.toolbar } else { WHITE });
+        g.text("Reopen your tabs?", rect(s(18), s(10), no.left, s(36)), th.text, f.bold, Align::Left);
+        let text = if n == 1 { "You had 1 tab open last time.".into() } else { format!("You had {n} tabs open last time.") };
+        g.text(&text, rect(s(18), s(38), r.right - s(18), s(62)), th.dim, f.normal, Align::Left);
+        if o.hot.get() == Part::No {
+            g.round(no, s(14), th.hover);
+        }
+        g.icon(Ic::Close, no, s(15), th.text, 1.3);
+        g.round(yes, s(16), if o.hot.get() == Part::Yes { th.accent_hot() } else { th.accent });
+        g.text("Reopen", yes, th.on_accent(), f.bold, Align::Center);
     }
 
     /// The list of suggestions under the address bar.

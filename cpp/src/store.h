@@ -67,8 +67,9 @@ class Bookmarks {
 
 struct Settings {
   // Start
-  bool restore = true;               // open the last tabs again
-  std::vector<std::wstring> startPages;  // opened at the start, when `restore` is off
+  bool reopen = false;               // open the last tabs again without asking: see last.cpp
+  bool keepCookies = true;           // also those that end with a session: see cookies.cpp
+  std::vector<std::wstring> startPages;  // opened at the start, when `reopen` is off
   std::wstring home = L"";           // "" = new tab page
   bool homeButton = false;
   bool bookmarksBar = false;         // always; it always shows on the new tab page, as in Chrome
