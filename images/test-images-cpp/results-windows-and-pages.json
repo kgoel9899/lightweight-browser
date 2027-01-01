@@ -1,0 +1,130 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "the page opens",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+H opens history",
+  "pass": true
+ },
+ {
+  "name": "history lists the visit",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+O opens bookmarks",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+D saved the page",
+  "pass": true
+ },
+ {
+  "name": "F1 opens help",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+N opens a window",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+W closes the window",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+N opens Incognito",
+  "pass": true
+ },
+ {
+  "name": "Incognito opens pages",
+  "pass": true
+ },
+ {
+  "name": "closing Incognito keeps the first window",
+  "pass": true
+ },
+ {
+  "name": "Alt+Enter opens the address in a new tab",
+  "pass": true
+ },
+ {
+  "name": "... and shows it",
+  "pass": true
+ },
+ {
+  "name": "closing it goes back to the first",
+  "pass": true
+ },
+ {
+  "name": "shortcuts still work after finding",
+  "pass": true
+ },
+ {
+  "name": "feather://settings opens",
+  "pass": true
+ },
+ {
+  "name": "... with its content",
+  "pass": true
+ },
+ {
+  "name": "feather://extensions opens",
+  "pass": true
+ },
+ {
+  "name": "... with its content",
+  "pass": true
+ },
+ {
+  "name": "feather://memory opens",
+  "pass": true
+ },
+ {
+  "name": "... with its content",
+  "pass": true
+ },
+ {
+  "name": "feather://import opens",
+  "pass": true
+ },
+ {
+  "name": "... with its content",
+  "pass": true
+ },
+ {
+  "name": "feather://profiles opens",
+  "pass": true
+ },
+ {
+  "name": "... with its content",
+  "pass": true
+ },
+ {
+  "name": "feather://clear opens",
+  "pass": true
+ },
+ {
+  "name": "... with its content",
+  "pass": true
+ },
+ {
+  "name": "Help names the licence and credits the ad lists",
+  "pass": true
+ },
+ {
+  "name": "the dark theme reaches the address field",
+  "pass": true
+ },
+ {
+  "name": "... and the light one too",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

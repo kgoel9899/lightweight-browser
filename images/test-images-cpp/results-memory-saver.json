@@ -1,0 +1,34 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "the page is scrolled down",
+  "pass": true
+ },
+ {
+  "name": "the memory page is there",
+  "pass": true
+ },
+ {
+  "name": "a background tab goes to sleep",
+  "pass": true
+ },
+ {
+  "name": "its memory can be freed",
+  "pass": true
+ },
+ {
+  "name": "it comes back when opened",
+  "pass": true
+ },
+ {
+  "name": "at the same place on the page",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

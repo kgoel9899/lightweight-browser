@@ -1,0 +1,62 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "finds the Chrome profile and its extensions",
+  "pass": true
+ },
+ {
+  "name": "import finishes",
+  "pass": true
+ },
+ {
+  "name": "bookmarks and folders came over",
+  "pass": true
+ },
+ {
+  "name": "history came over",
+  "pass": true
+ },
+ {
+  "name": "an extension runs on pages",
+  "pass": true
+ },
+ {
+  "name": "an extension that was off stays off",
+  "pass": true
+ },
+ {
+  "name": "an extension can block requests",
+  "pass": true
+ },
+ {
+  "name": "extensions are listed",
+  "pass": true
+ },
+ {
+  "name": "a toolbar button opens the popup",
+  "pass": true
+ },
+ {
+  "name": "the popup sees the current page and its storage",
+  "pass": true
+ },
+ {
+  "name": "an extension's welcome pages become tabs",
+  "pass": true
+ },
+ {
+  "name": "which don't load by themselves",
+  "pass": true
+ },
+ {
+  "name": "picking one opens it",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

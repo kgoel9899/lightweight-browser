@@ -1,0 +1,10 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

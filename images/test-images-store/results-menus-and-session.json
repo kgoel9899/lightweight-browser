@@ -1,0 +1,90 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "the page opens",
+  "pass": true
+ },
+ {
+  "name": "and another",
+  "pass": true
+ },
+ {
+  "name": "the address bar finishes an address seen before",
+  "pass": true
+ },
+ {
+  "name": "back to the other",
+  "pass": true
+ },
+ {
+  "name": "also after search suggestions have come in",
+  "pass": true
+ },
+ {
+  "name": "the menu opens Settings",
+  "pass": true
+ },
+ {
+  "name": "closing it returns to the page",
+  "pass": true
+ },
+ {
+  "name": "a tab can be duplicated from its menu",
+  "pass": true
+ },
+ {
+  "name": "the copy goes its own way",
+  "pass": true
+ },
+ {
+  "name": "dragging a tab moves it",
+  "pass": true
+ },
+ {
+  "name": "the other one is second now",
+  "pass": true
+ },
+ {
+  "name": "a pinned tab goes first",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "it starts with an empty tab, as Chrome does",
+  "pass": true
+ },
+ {
+  "name": "and with no page loaded",
+  "pass": true
+ },
+ {
+  "name": "a popup offers the tabs",
+  "pass": true
+ },
+ {
+  "name": "which brings back the one that was in front",
+  "pass": true
+ },
+ {
+  "name": "without loading the others",
+  "pass": true
+ },
+ {
+  "name": "websites remember what they knew",
+  "pass": true
+ },
+ {
+  "name": "they open when picked",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

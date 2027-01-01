@@ -1,0 +1,22 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "the store page opens",
+  "pass": true
+ },
+ {
+  "name": "the extension was added",
+  "pass": true
+ },
+ {
+  "name": "Google shows its sign-in page",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

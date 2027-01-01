@@ -1,0 +1,138 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "a new tab is empty",
+  "pass": true
+ },
+ {
+  "name": "with a page in it",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "the start is empty, whatever the home page is",
+  "pass": true
+ },
+ {
+  "name": "nothing is loaded",
+  "pass": true
+ },
+ {
+  "name": "the tabs are offered",
+  "pass": true
+ },
+ {
+  "name": "and so is the next tab",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "left unanswered, they're offered again",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+T opens them too",
+  "pass": true
+ },
+ {
+  "name": "the popup goes",
+  "pass": true
+ },
+ {
+  "name": "the empty tab went, and nothing was lost",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "the cross closes the popup",
+  "pass": true
+ },
+ {
+  "name": "and leaves the empty tab",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "a no isn't asked about again",
+  "pass": true
+ },
+ {
+  "name": "a page opens",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "the newest tabs are offered",
+  "pass": true
+ },
+ {
+  "name": "going somewhere instead",
+  "pass": true
+ },
+ {
+  "name": "closes the popup",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "a link opens its page",
+  "pass": true
+ },
+ {
+  "name": "with the popup over it",
+  "pass": true
+ },
+ {
+  "name": "the old tab joins it",
+  "pass": true
+ },
+ {
+  "name": "next to the page",
+  "pass": true
+ },
+ {
+  "name": "closing the last window ends the browser",
+  "pass": true
+ },
+ {
+  "name": "the setting opens them without asking",
+  "pass": true
+ },
+ {
+  "name": "and shows no popup",
+  "pass": true
+ },
+ {
+  "name": "a click on the very top of a tab picks it",
+  "pass": true
+ },
+ {
+  "name": "also in a window that fills the screen",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

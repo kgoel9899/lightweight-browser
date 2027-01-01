@@ -1,0 +1,92 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "settings and open tabs are offered",
+  "pass": true
+ },
+ {
+  "name": "the import says what it did",
+  "pass": true
+ },
+ {
+  "name": "history shows a site's icon from Chrome, the sharper one",
+  "pass": true
+ },
+ {
+  "name": "bookmarks too",
+  "pass": true
+ },
+ {
+  "name": "an extension without one shows its first letter",
+  "pass": true
+ },
+ {
+  "name": "home page, search engine, theme and bookmarks bar are Chrome's",
+  "pass": true
+ },
+ {
+  "name": "sites that stay awake came over",
+  "pass": true
+ },
+ {
+  "name": "zoom came over",
+  "pass": true
+ },
+ {
+  "name": "a tab that was open in Chrome opens when picked",
+  "pass": true
+ },
+ {
+  "name": "a site keeps the permission it had",
+  "pass": true
+ },
+ {
+  "name": "its zoom is used",
+  "pass": true
+ },
+ {
+  "name": "... and only there",
+  "pass": true
+ },
+ {
+  "name": "an extension can save something",
+  "pass": true
+ },
+ {
+  "name": "the engine keeps extension data where Chrome does",
+  "pass": true
+ },
+ {
+  "name": "a second profile can import too",
+  "pass": true
+ },
+ {
+  "name": "... just the extension",
+  "pass": true
+ },
+ {
+  "name": "the extension still has what it saved in Chrome",
+  "pass": true
+ },
+ {
+  "name": "the page for passwords opens",
+  "pass": true
+ },
+ {
+  "name": "passwords come from Chrome's export",
+  "pass": false,
+  "detail": "Passwords\n\nPasswords you type in Feather are saved and filled in by themselves. To bring over the ones Chrome has:\n\nIn Chrome, open chrome://password-manager/settings Copy\nNext to Export passwords, press Download file and save it.\nPick that file here.\nPick the file…\n\nFrom Chrome\n\nNone yet.\n\nThey’re encrypted for your Windows account and never leave this PC. For safety, Feather doesn’t show them."
+ },
+ {
+  "name": "everything-from-chrome ran to the end",
+  "pass": false,
+  "detail": "ENOENT: no such file or directory, open 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\feather-test\\Profiles\\Profile1\\passwords'"
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

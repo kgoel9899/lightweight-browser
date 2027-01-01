@@ -1,0 +1,86 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "page title is on the window",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+T opens a new tab",
+  "pass": true
+ },
+ {
+  "name": "typing an address opens it",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+1 goes to the first tab",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Tab goes to the next tab",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+Tab goes back a tab",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+9 goes to the last tab",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+PageUp goes back a tab",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+W closes the tab",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+T brings it back",
+  "pass": true
+ },
+ {
+  "name": "a link opens",
+  "pass": true
+ },
+ {
+  "name": "Alt+Left goes back",
+  "pass": true
+ },
+ {
+  "name": "Alt+Right goes forward",
+  "pass": true
+ },
+ {
+  "name": "a link can open a new tab",
+  "pass": true
+ },
+ {
+  "name": "closing it returns to the page it came from",
+  "pass": true
+ },
+ {
+  "name": "F5 reloads",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Shift+R reloads",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+Plus zooms in",
+  "pass": true
+ },
+ {
+  "name": "Ctrl+0 resets the zoom",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

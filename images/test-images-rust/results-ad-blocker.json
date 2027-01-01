@@ -1,0 +1,42 @@
+[
+ {
+  "name": "starts and opens a page",
+  "pass": true
+ },
+ {
+  "name": "ads are blocked",
+  "pass": true
+ },
+ {
+  "name": "other requests go through",
+  "pass": true
+ },
+ {
+  "name": "the space an ad would take is hidden",
+  "pass": true
+ },
+ {
+  "name": "the shield allows ads on this site",
+  "pass": true
+ },
+ {
+  "name": "... and shows them",
+  "pass": true
+ },
+ {
+  "name": "the settings list the site",
+  "pass": true
+ },
+ {
+  "name": "it can be switched off",
+  "pass": true
+ },
+ {
+  "name": "... and on again, for every site",
+  "pass": true
+ },
+ {
+  "name": "still running at the end",
+  "pass": true
+ }
+]

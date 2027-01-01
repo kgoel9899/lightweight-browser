@@ -1,0 +1,594 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type='text/xsl' href='C:\ProgramData\Windows App Certification Kit\results.xsl'?>
+<REPORT xml:lang="en-US" OVERALL_RESULT="PASS" VERSION="10.0.26100.9457" LATEST_VERSION="" UPDATE_DOWNLOAD_URL="" TOOLSET_ARCHITECTURE="x64" SecureBoot="FALSE" APP_TYPE="Centennial" PUBLISHER_DISPLAY_NAME="CN=Feather Test" APP_NAME="FeatherTest.Feather" APP_VERSION="1.0.2.0" OSVERSION="10.0.26100.0" OS="Microsoft Windows Server 2025 Datacenter" PER_USER_APPLICATION="" PARTIAL_RUN="FALSE" LCID="1033" X64_ONLY="TRUE" VALIDATION_TYPE="CommandLine" ReportGenerationTime="1/1/2027 4:06:05 PM" ID="2718c77dbdee8ea60f6ff939da173e9a">
+  <REQUIREMENTS>
+    <REQUIREMENT NUMBER="3" TITLE="Digitally signed file test" RATIONALE="An Authenticode digital signature allows users to be sure that the software is genuine. It also allows detection if a file has been tampered with e.g. infected by a virus.">
+      <TEST INDEX="2" NAME="Install signed driver and executable files" DESCRIPTION="Install signed driver and executable files." EXECUTIONTIME="00h:00m:00s.93ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="6" TITLE="User account control (UAC) test" RATIONALE="Most applications do not require administrator privileges at run time, and should be just fine running as a standard-user. Windows applications must have a manifest (embedded or external) to define its execution level that tells OS the privileges needed to run the application.">
+      <TEST INDEX="11" NAME="User account control run level" DESCRIPTION="Windows® applications must have a manifest (embedded or external) to define its execution level that tells OS the privileges needed to run the application." EXECUTIONTIME="00h:00m:00s.72ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="12" TITLE="Package compliance test" RATIONALE="The package does not satisfy Store compliance rules.">
+      <TEST INDEX="77" NAME="Application count" DESCRIPTION="One package should not define more than one app in the manifest." EXECUTIONTIME="00h:00m:00s.71ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="31" NAME="App manifest" DESCRIPTION="App manifest must include valid entries for all required fields." EXECUTIONTIME="00h:00m:00s.88ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="87" NAME="File association verbs" DESCRIPTION="Registry validation that no registered file association verbs are installed." EXECUTIONTIME="00h:00m:01s.56ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="86" NAME="Registry checks" DESCRIPTION="Registry validation that drivers are not installed and NT Services are not installed." EXECUTIONTIME="00h:00m:00s.64ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="91" NAME="Enterprise Features" DESCRIPTION="Check if any enterprise-only features are in the package." EXECUTIONTIME="00h:00m:00s.77ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="90" NAME="Resource Packages" DESCRIPTION="Check if any resource packages contain PE files." EXECUTIONTIME="00h:00m:00s.67ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="14" TITLE="Windows security features test" RATIONALE="Applications must opt-into Windows security features.">
+      <TEST INDEX="70" NAME="Banned file analyzer" DESCRIPTION="Analysis of application to detect known insecure files" EXECUTIONTIME="00h:00m:00s.69ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="62" NAME="Private code signing" DESCRIPTION="App should not package private code signing key files." EXECUTIONTIME="00h:00m:00s.75ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="19" TITLE="App manifest resources tests" RATIONALE="The App Package Manifest should have valid resources defined in the resources.pri file, as per the App Packaging Specification and App Manifest Schema.">
+      <TEST INDEX="45" NAME="App resources" DESCRIPTION="The package should have valid resources defined in the resources.pri file." EXECUTIONTIME="00h:00m:01s.56ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="61" NAME="Branding" DESCRIPTION="App should not use the default images packed by windows SDK samples or Visual Studio." EXECUTIONTIME="00h:00m:01s.26ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="20" TITLE="Debug configuration test" RATIONALE="The App should not install any debug binaries.">
+      <TEST INDEX="46" NAME="Debug configuration" DESCRIPTION="The App should not install any debug binaries." EXECUTIONTIME="00h:00m:00s.75ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="23" TITLE="App Capabilities test" RATIONALE="Packages declaring special-use capabilities will have to provide justifications during the onboarding process.">
+      <TEST INDEX="52" NAME="Special use capabilities" DESCRIPTION="Packages declaring special-use capabilities will have to provide justifications during the onboarding process." EXECUTIONTIME="00h:00m:00s.70ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="24" TITLE="Windows Runtime metadata validation" RATIONALE="Metadata needs to be conformant and consistent across all generation sources.">
+      <TEST INDEX="56" NAME="ExclusiveTo attribute" DESCRIPTION="A class must not implement an interface that is marked ExclusiveTo another class." EXECUTIONTIME="00h:00m:10s.83ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="57" NAME="Type location" DESCRIPTION="Types must be defined in the metadata file with the longest matching namespace." EXECUTIONTIME="00h:00m:02s.06ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="55" NAME="Type name case-sensitivity" DESCRIPTION="Namespace and type names must not vary only by casing." EXECUTIONTIME="00h:00m:00s.68ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="54" NAME="Type name correctness" DESCRIPTION="Only system types can be in the Windows namespace and no types can be in the global namespace." EXECUTIONTIME="00h:00m:00s.67ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="58" NAME="General metadata correctness" DESCRIPTION="Metadata files must meet various requirements in order to be valid and correct." EXECUTIONTIME="00h:00m:08s.56ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="53" NAME="Properties" DESCRIPTION="Write-only and indexer properties may not be used. Corresponding getter and setter methods must match in type." EXECUTIONTIME="00h:00m:00s.70ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="25" TITLE="Package sanity test" RATIONALE="Validation of the app package contents to ensure correctness.">
+      <TEST INDEX="89" NAME="Archive files usage" DESCRIPTION="Packages should not contain PE files inside archive files." EXECUTIONTIME="00h:00m:00s.70ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+      <TEST INDEX="88" NAME="Blocked executables" DESCRIPTION="Detects if there are references to process launch APIs and blocked executables" EXECUTIONTIME="00h:00m:01s.10ms" OPTIONAL="TRUE">
+        <MESSAGES>
+          <MESSAGE TEXT="File Feather.exe contains a reference to a &quot;Launch Process&quot; related API shell32.dll!ShellExecuteW" />
+          <MESSAGE TEXT="File Feather.exe contains a blocked executable reference to &quot;cdb&quot;." />
+          <MESSAGE TEXT="File Feather.exe contains a blocked executable reference to &quot;cmd&quot;." />
+        </MESSAGES>
+        <RESULT><![CDATA[FAIL]]></RESULT>
+      </TEST>
+      <TEST INDEX="63" NAME="Platform appropriate files" DESCRIPTION="App should not install files that do not match the target processor architecture." EXECUTIONTIME="00h:00m:00s.68ms" OPTIONAL="TRUE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+    <REQUIREMENT NUMBER="26" TITLE="High-DPI support" RATIONALE="The application needs to set DPI-aware to make the UI look consistently good across a wide variety of high-DPI display settings.">
+      <TEST INDEX="92" NAME="DPIAwarenessValidation" DESCRIPTION="Applications should set DPI-aware to make its UI look consistently good across a wide variety of high-DPI display settings." EXECUTIONTIME="00h:00m:00s.90ms" OPTIONAL="FALSE">
+        <MESSAGES />
+        <RESULT><![CDATA[PASS]]></RESULT>
+      </TEST>
+    </REQUIREMENT>
+  </REQUIREMENTS>
+  <APPLICATIONS>
+    <Installed_Programs>
+      <Program Name="FeatherTest.Feather" Type="Application" Source="AppxPackage" Publisher="CN=Feather Test" Version="1.0.2.0" Language="1033" InstallDate="" RootDirPath="C:\Windows\temp\appcert_0F68\FeatherTest.Feather_1.0.2.0_x64__bek4tnh7hchrw" Id="00000873106120a45f224779f7d2092ddd3f00000904" HiddenArp="false">
+        <Indicators>
+          <WindowsStoreAppManifestIndicators>
+            <PackageManifest PackageFullName="FeatherTest.Feather_1.0.2.0_x64__bek4tnh7hchrw">
+              <Package>
+                <Identity Name="FeatherTest.Feather" Publisher="CN=Feather Test" Version="1.0.2.0" ProcessorArchitecture="x64"></Identity>
+                <Properties>
+                  <DisplayName>Feather</DisplayName>
+                  <PublisherDisplayName>Kshitij Goel</PublisherDisplayName>
+                  <Logo>Assets\StoreLogo.png</Logo>
+                </Properties>
+                <Dependencies>
+                  <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"></TargetDeviceFamily>
+                </Dependencies>
+                <Resources>
+                  <Resource Language="en-us"></Resource>
+                  <Resource Scale="100"></Resource>
+                  <Resource Scale="200"></Resource>
+                </Resources>
+                <Applications>
+                  <Application Id="Feather" Executable="Feather.exe" EntryPoint="Windows.FullTrustApplication">
+                    <VisualElements DisplayName="Feather" Description="A small, fast web browser that uses less memory." BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" ForegroundText="light"></VisualElements>
+                    <Extensions>
+                      <Extension Category="windows.protocol">
+                        <Protocol Name="http" Parameters="&quot;%1&quot;"></Protocol>
+                      </Extension>
+                      <Extension Category="windows.protocol">
+                        <Protocol Name="https" Parameters="&quot;%1&quot;"></Protocol>
+                      </Extension>
+                      <Extension Category="windows.fileTypeAssociation">
+                        <FileTypeAssociation Name="webpage" Parameters="&quot;%1&quot;">
+                          <SupportedFileTypes>
+                            <FileType>.html</FileType>
+                            <FileType>.htm</FileType>
+                            <FileType>.pdf</FileType>
+                          </SupportedFileTypes>
+                        </FileTypeAssociation>
+                      </Extension>
+                      <Extension Category="windows.appExecutionAlias" Executable="Feather.exe" EntryPoint="Windows.FullTrustApplication">
+                        <AppExecutionAlias>
+                          <ExecutionAlias Alias="feather.exe"></ExecutionAlias>
+                        </AppExecutionAlias>
+                      </Extension>
+                    </Extensions>
+                  </Application>
+                </Applications>
+                <Capabilities>
+                  <Capability Name="internetClient"></Capability>
+                  <Capability Name="runFullTrust"></Capability>
+                </Capabilities>
+              </Package>
+            </PackageManifest>
+          </WindowsStoreAppManifestIndicators>
+        </Indicators>
+        <StaticProperties>
+          <Files Id="">
+            <File Id="00001b48e53cfb7e8b869651293861bd9425077515e7" Name="Feather.exe" ProductName="feather" CompanyName="" ProductVersion="1.0.2" VerLanguage="1033" SwitchBackContext="0" FileVersion="1.0.2" OriginalFileName="feather.exe" InternalName="" Size="2135040" SizeOfImage="2158592" PeHeaderHash="01017a575238ad6276198ac92f7dfa3bae9b8345f1dc" PeChecksum="2178406" CrcChecksum="793136047" BinProductVersion="1.0.2" BinFileVersion="1.0.2.0" FileDescription="feather" LegalCopyright="feather" LinkDate="01/01/2027 15:58:07" BinaryType="pe64_amd64" LowerCaseLongPath="c:\windows\temp\appcert_0f68\feathertest.feather_1.0.2.0_x64__bek4tnh7hchrw\feather.exe" SigPublisherName="" PeSubsystem="2" PeCharacteristics="558" Sha256="9b3b9ce6a0df5b494d59391427a8e92bb85240249a30bfae41f9e08a1a1c43aa" />
+            <File Id="00006eec428dc39dbe7688f3c3c554cbb367408098aa" Name="resources.pri" ProductName="" CompanyName="" ProductVersion="" VerLanguage="0" SwitchBackContext="0" FileVersion="" OriginalFileName="" InternalName="" Size="4464" SizeOfImage="0" PeHeaderHash="" PeChecksum="0" CrcChecksum="103001678" BinProductVersion="" BinFileVersion="" FileDescription="" LegalCopyright="" LinkDate="" BinaryType="data_only" LowerCaseLongPath="c:\windows\temp\appcert_0f68\feathertest.feather_1.0.2.0_x64__bek4tnh7hchrw\resources.pri" SigPublisherName="" PeSubsystem="0" PeCharacteristics="0" Sha256="8fc95921f87071530186d0822fa27d4292e19533fa78da5d77dee7f7a33fbf2c" />
+          </Files>
+        </StaticProperties>
+      </Program>
+    </Installed_Programs>
+  </APPLICATIONS>
+  <DEPENDENCY_INFORMATION>
+    <AitStaticAnalysis ProgramId="0000da39a3ee5e6b4b0d3255bfef95601890afd80709" AnalysisVersion="1.80" DictionaryVersion="4.0" Type="Max" Id="C:\Windows\temp\appcert_0F68\FeatherTest.Feather_1.0.2.0_x64__bek4tnh7hchrw">
+      <AitFile ErrorCode="0" Name="Feather.exe" Id="00001b48e53cfb7e8b869651293861bd9425077515e7">
+        <AitCategory Id="Com">
+          <AitFeature Name="{374de290-123f-4565-9164-39c4925e467b}" />
+          <AitFeature Name="{d57c7288-d4ad-4768-be02-9d969532d960}" />
+          <AitFeature Name="{dc1c5a9c-e88a-4dde-a5a1-60f82a20aef7}" />
+          <AitFeature Name="{f1b32785-6fba-4fcf-9d55-7b8e7f157091}" />
+        </AitCategory>
+        <AitCategory Id="ApiStatic">
+          <AitFeature Name="ole32.dll!CoCreateInstance" />
+          <AitFeature Name="ole32.dll!CoInitializeEx" />
+          <AitFeature Name="ole32.dll!CoTaskMemAlloc" />
+          <AitFeature Name="ole32.dll!CoTaskMemFree" />
+          <AitFeature Name="ole32.dll!CoUninitialize" />
+          <AitFeature Name="comdlg32.dll!GetOpenFileNameW" />
+          <AitFeature Name="msimg32.dll!AlphaBlend" />
+          <AitFeature Name="gdi32.dll!BitBlt" />
+          <AitFeature Name="gdi32.dll!CreateCompatibleBitmap" />
+          <AitFeature Name="gdi32.dll!CreateCompatibleDC" />
+          <AitFeature Name="gdi32.dll!CreateDIBSection" />
+          <AitFeature Name="gdi32.dll!CreateFontW" />
+          <AitFeature Name="gdi32.dll!CreateRectRgn" />
+          <AitFeature Name="gdi32.dll!CreateRoundRectRgn" />
+          <AitFeature Name="gdi32.dll!DeleteDC" />
+          <AitFeature Name="gdi32.dll!DeleteObject" />
+          <AitFeature Name="gdi32.dll!GetObjectW" />
+          <AitFeature Name="gdi32.dll!GetStockObject" />
+          <AitFeature Name="gdi32.dll!GetTextExtentPoint32W" />
+          <AitFeature Name="gdi32.dll!SelectClipRgn" />
+          <AitFeature Name="gdi32.dll!SelectObject" />
+          <AitFeature Name="gdi32.dll!SetBkColor" />
+          <AitFeature Name="gdi32.dll!SetBkMode" />
+          <AitFeature Name="gdi32.dll!SetDCBrushColor" />
+          <AitFeature Name="gdi32.dll!SetStretchBltMode" />
+          <AitFeature Name="gdi32.dll!SetTextColor" />
+          <AitFeature Name="advapi32.dll!RegCloseKey" />
+          <AitFeature Name="advapi32.dll!RegGetValueW" />
+          <AitFeature Name="advapi32.dll!RegOpenKeyExW" />
+          <AitFeature Name="advapi32.dll!RegQueryValueExW" />
+          <AitFeature Name="kernel32.dll!AddVectoredExceptionHandler" />
+          <AitFeature Name="kernel32.dll!CloseHandle" />
+          <AitFeature Name="kernel32.dll!CopyFileW" />
+          <AitFeature Name="kernel32.dll!CreateDirectoryW" />
+          <AitFeature Name="kernel32.dll!CreateEventA" />
+          <AitFeature Name="kernel32.dll!CreateFileW" />
+          <AitFeature Name="kernel32.dll!CreateMutexW" />
+          <AitFeature Name="kernel32.dll!CreateSemaphoreA" />
+          <AitFeature Name="kernel32.dll!CreateToolhelp32Snapshot" />
+          <AitFeature Name="kernel32.dll!DeleteCriticalSection" />
+          <AitFeature Name="kernel32.dll!DeleteFileW" />
+          <AitFeature Name="kernel32.dll!DuplicateHandle" />
+          <AitFeature Name="kernel32.dll!EnterCriticalSection" />
+          <AitFeature Name="kernel32.dll!ExitProcess" />
+          <AitFeature Name="kernel32.dll!FindClose" />
+          <AitFeature Name="kernel32.dll!FindFirstFileW" />
+          <AitFeature Name="kernel32.dll!FindNextFileW" />
+          <AitFeature Name="kernel32.dll!FindResourceW" />
+          <AitFeature Name="kernel32.dll!FlushFileBuffers" />
+          <AitFeature Name="kernel32.dll!FreeLibrary" />
+          <AitFeature Name="kernel32.dll!GetCommandLineW" />
+          <AitFeature Name="kernel32.dll!GetCurrentPackageFamilyName" />
+          <AitFeature Name="kernel32.dll!GetCurrentProcess" />
+          <AitFeature Name="kernel32.dll!GetCurrentProcessId" />
+          <AitFeature Name="kernel32.dll!GetCurrentThread" />
+          <AitFeature Name="kernel32.dll!GetCurrentThreadId" />
+          <AitFeature Name="kernel32.dll!GetEnvironmentVariableW" />
+          <AitFeature Name="kernel32.dll!GetFileAttributesW" />
+          <AitFeature Name="kernel32.dll!GetFileSizeEx" />
+          <AitFeature Name="kernel32.dll!GetFullPathNameW" />
+          <AitFeature Name="kernel32.dll!GetHandleInformation" />
+          <AitFeature Name="kernel32.dll!GetLastError" />
+          <AitFeature Name="kernel32.dll!GetLocalTime" />
+          <AitFeature Name="kernel32.dll!GetModuleFileNameW" />
+          <AitFeature Name="kernel32.dll!GetModuleHandleW" />
+          <AitFeature Name="kernel32.dll!GetProcAddress" />
+          <AitFeature Name="kernel32.dll!GetProcessAffinityMask" />
+          <AitFeature Name="kernel32.dll!GetStartupInfoW" />
+          <AitFeature Name="kernel32.dll!GetSystemTimeAsFileTime" />
+          <AitFeature Name="kernel32.dll!GetTempFileNameW" />
+          <AitFeature Name="kernel32.dll!GetTempPathW" />
+          <AitFeature Name="kernel32.dll!GetThreadContext" />
+          <AitFeature Name="kernel32.dll!GetThreadPriority" />
+          <AitFeature Name="kernel32.dll!GetTickCount64" />
+          <AitFeature Name="kernel32.dll!GetUserDefaultLocaleName" />
+          <AitFeature Name="kernel32.dll!GlobalLock" />
+          <AitFeature Name="kernel32.dll!GlobalMemoryStatusEx" />
+          <AitFeature Name="kernel32.dll!GlobalUnlock" />
+          <AitFeature Name="kernel32.dll!InitializeCriticalSection" />
+          <AitFeature Name="kernel32.dll!IsDBCSLeadByteEx" />
+          <AitFeature Name="kernel32.dll!IsDebuggerPresent" />
+          <AitFeature Name="kernel32.dll!K32GetProcessMemoryInfo" />
+          <AitFeature Name="kernel32.dll!LeaveCriticalSection" />
+          <AitFeature Name="kernel32.dll!LoadLibraryExW" />
+          <AitFeature Name="kernel32.dll!LoadLibraryW" />
+          <AitFeature Name="kernel32.dll!LoadResource" />
+          <AitFeature Name="kernel32.dll!LocalFree" />
+          <AitFeature Name="kernel32.dll!LockResource" />
+          <AitFeature Name="kernel32.dll!MoveFileExW" />
+          <AitFeature Name="kernel32.dll!MulDiv" />
+          <AitFeature Name="kernel32.dll!MultiByteToWideChar" />
+          <AitFeature Name="kernel32.dll!OpenProcess" />
+          <AitFeature Name="kernel32.dll!OutputDebugStringA" />
+          <AitFeature Name="kernel32.dll!Process32FirstW" />
+          <AitFeature Name="kernel32.dll!Process32NextW" />
+          <AitFeature Name="kernel32.dll!QueueUserWorkItem" />
+          <AitFeature Name="kernel32.dll!RaiseException" />
+          <AitFeature Name="kernel32.dll!ReadFile" />
+          <AitFeature Name="kernel32.dll!ReleaseSemaphore" />
+          <AitFeature Name="kernel32.dll!RemoveDirectoryW" />
+          <AitFeature Name="kernel32.dll!RemoveVectoredExceptionHandler" />
+          <AitFeature Name="kernel32.dll!ResetEvent" />
+          <AitFeature Name="kernel32.dll!ResumeThread" />
+          <AitFeature Name="kernel32.dll!RtlCaptureContext" />
+          <AitFeature Name="kernel32.dll!RtlLookupFunctionEntry" />
+          <AitFeature Name="kernel32.dll!RtlUnwindEx" />
+          <AitFeature Name="kernel32.dll!RtlVirtualUnwind" />
+          <AitFeature Name="kernel32.dll!SetEvent" />
+          <AitFeature Name="kernel32.dll!SetFileAttributesW" />
+          <AitFeature Name="kernel32.dll!SetLastError" />
+          <AitFeature Name="kernel32.dll!SetProcessAffinityMask" />
+          <AitFeature Name="kernel32.dll!SetThreadContext" />
+          <AitFeature Name="kernel32.dll!SetThreadPriority" />
+          <AitFeature Name="kernel32.dll!SetUnhandledExceptionFilter" />
+          <AitFeature Name="kernel32.dll!SizeofResource" />
+          <AitFeature Name="kernel32.dll!Sleep" />
+          <AitFeature Name="kernel32.dll!SuspendThread" />
+          <AitFeature Name="kernel32.dll!TlsAlloc" />
+          <AitFeature Name="kernel32.dll!TlsGetValue" />
+          <AitFeature Name="kernel32.dll!TlsSetValue" />
+          <AitFeature Name="kernel32.dll!TryEnterCriticalSection" />
+          <AitFeature Name="kernel32.dll!VirtualProtect" />
+          <AitFeature Name="kernel32.dll!VirtualQuery" />
+          <AitFeature Name="kernel32.dll!WaitForMultipleObjects" />
+          <AitFeature Name="kernel32.dll!WaitForSingleObject" />
+          <AitFeature Name="kernel32.dll!WideCharToMultiByte" />
+          <AitFeature Name="kernel32.dll!WriteFile" />
+          <AitFeature Name="kernel32.dll!lstrcmpiW" />
+          <AitFeature Name="shell32.dll!CommandLineToArgvW" />
+          <AitFeature Name="shell32.dll!DragAcceptFiles" />
+          <AitFeature Name="shell32.dll!DragFinish" />
+          <AitFeature Name="shell32.dll!DragQueryFileW" />
+          <AitFeature Name="shell32.dll!GetCurrentProcessExplicitAppUserModelID" />
+          <AitFeature Name="shell32.dll!SHGetKnownFolderPath" />
+          <AitFeature Name="shell32.dll!ShellExecuteW" />
+          <AitFeature Name="comctl32.dll!DefSubclassProc" />
+          <AitFeature Name="comctl32.dll!InitCommonControlsEx" />
+          <AitFeature Name="comctl32.dll!RemoveWindowSubclass" />
+          <AitFeature Name="comctl32.dll!SetWindowSubclass" />
+          <AitFeature Name="user32.dll!AllowSetForegroundWindow" />
+          <AitFeature Name="user32.dll!AppendMenuW" />
+          <AitFeature Name="user32.dll!BeginPaint" />
+          <AitFeature Name="user32.dll!CharLowerBuffW" />
+          <AitFeature Name="user32.dll!CharUpperBuffW" />
+          <AitFeature Name="user32.dll!ClientToScreen" />
+          <AitFeature Name="user32.dll!CloseClipboard" />
+          <AitFeature Name="user32.dll!CopyImage" />
+          <AitFeature Name="user32.dll!CreatePopupMenu" />
+          <AitFeature Name="user32.dll!CreateWindowExW" />
+          <AitFeature Name="user32.dll!DefWindowProcW" />
+          <AitFeature Name="user32.dll!DestroyMenu" />
+          <AitFeature Name="user32.dll!DestroyWindow" />
+          <AitFeature Name="user32.dll!DispatchMessageW" />
+          <AitFeature Name="user32.dll!DrawTextW" />
+          <AitFeature Name="user32.dll!EndPaint" />
+          <AitFeature Name="user32.dll!EqualRect" />
+          <AitFeature Name="user32.dll!FillRect" />
+          <AitFeature Name="user32.dll!FindWindowExW" />
+          <AitFeature Name="user32.dll!GetAncestor" />
+          <AitFeature Name="user32.dll!GetAsyncKeyState" />
+          <AitFeature Name="user32.dll!GetCapture" />
+          <AitFeature Name="user32.dll!GetClientRect" />
+          <AitFeature Name="user32.dll!GetClipboardData" />
+          <AitFeature Name="user32.dll!GetCursorPos" />
+          <AitFeature Name="user32.dll!GetDC" />
+          <AitFeature Name="user32.dll!GetDpiForWindow" />
+          <AitFeature Name="user32.dll!GetFocus" />
+          <AitFeature Name="user32.dll!GetForegroundWindow" />
+          <AitFeature Name="user32.dll!GetKeyState" />
+          <AitFeature Name="user32.dll!GetMessageW" />
+          <AitFeature Name="user32.dll!GetMonitorInfoW" />
+          <AitFeature Name="user32.dll!GetParent" />
+          <AitFeature Name="user32.dll!GetSystemMenu" />
+          <AitFeature Name="user32.dll!GetSystemMetrics" />
+          <AitFeature Name="user32.dll!GetSystemMetricsForDpi" />
+          <AitFeature Name="user32.dll!GetWindow" />
+          <AitFeature Name="user32.dll!GetWindowLongPtrW" />
+          <AitFeature Name="user32.dll!GetWindowLongW" />
+          <AitFeature Name="user32.dll!GetWindowPlacement" />
+          <AitFeature Name="user32.dll!GetWindowRect" />
+          <AitFeature Name="user32.dll!GetWindowTextLengthW" />
+          <AitFeature Name="user32.dll!GetWindowTextW" />
+          <AitFeature Name="user32.dll!GetWindowThreadProcessId" />
+          <AitFeature Name="user32.dll!InflateRect" />
+          <AitFeature Name="user32.dll!InvalidateRect" />
+          <AitFeature Name="user32.dll!IsIconic" />
+          <AitFeature Name="user32.dll!IsWindow" />
+          <AitFeature Name="user32.dll!IsWindowVisible" />
+          <AitFeature Name="user32.dll!IsZoomed" />
+          <AitFeature Name="user32.dll!KillTimer" />
+          <AitFeature Name="user32.dll!LoadCursorW" />
+          <AitFeature Name="user32.dll!LoadIconW" />
+          <AitFeature Name="user32.dll!LoadImageW" />
+          <AitFeature Name="user32.dll!MessageBoxW" />
+          <AitFeature Name="user32.dll!MonitorFromPoint" />
+          <AitFeature Name="user32.dll!MonitorFromRect" />
+          <AitFeature Name="user32.dll!MonitorFromWindow" />
+          <AitFeature Name="user32.dll!OffsetRect" />
+          <AitFeature Name="user32.dll!OpenClipboard" />
+          <AitFeature Name="user32.dll!PostMessageW" />
+          <AitFeature Name="user32.dll!PostQuitMessage" />
+          <AitFeature Name="user32.dll!PtInRect" />
+          <AitFeature Name="user32.dll!RegisterClassExW" />
+          <AitFeature Name="user32.dll!RegisterClassW" />
+          <AitFeature Name="user32.dll!ReleaseCapture" />
+          <AitFeature Name="user32.dll!ReleaseDC" />
+          <AitFeature Name="user32.dll!ScreenToClient" />
+          <AitFeature Name="user32.dll!SendMessageTimeoutW" />
+          <AitFeature Name="user32.dll!SendMessageW" />
+          <AitFeature Name="user32.dll!SetCapture" />
+          <AitFeature Name="user32.dll!SetCoalescableTimer" />
+          <AitFeature Name="user32.dll!SetFocus" />
+          <AitFeature Name="user32.dll!SetForegroundWindow" />
+          <AitFeature Name="user32.dll!SetTimer" />
+          <AitFeature Name="user32.dll!SetWindowLongPtrW" />
+          <AitFeature Name="user32.dll!SetWindowLongW" />
+          <AitFeature Name="user32.dll!SetWindowPlacement" />
+          <AitFeature Name="user32.dll!SetWindowPos" />
+          <AitFeature Name="user32.dll!SetWindowRgn" />
+          <AitFeature Name="user32.dll!SetWindowTextW" />
+          <AitFeature Name="user32.dll!ShowWindow" />
+          <AitFeature Name="user32.dll!TrackMouseEvent" />
+          <AitFeature Name="user32.dll!TrackPopupMenu" />
+          <AitFeature Name="user32.dll!TranslateMessage" />
+          <AitFeature Name="user32.dll!UpdateWindow" />
+          <AitFeature Name="user32.dll!WindowFromPoint" />
+          <AitFeature Name="crypt32.dll!CryptDecodeObjectEx" />
+          <AitFeature Name="crypt32.dll!CryptImportPublicKeyInfoEx2" />
+          <AitFeature Name="crypt32.dll!CryptProtectData" />
+          <AitFeature Name="crypt32.dll!CryptUnprotectData" />
+          <AitFeature Name="dwmapi.dll!DwmExtendFrameIntoClientArea" />
+          <AitFeature Name="dwmapi.dll!DwmSetWindowAttribute" />
+          <AitFeature Name="shlwapi.dll!SHCreateMemStream" />
+          <AitFeature Name="version.dll!GetFileVersionInfoSizeW" />
+          <AitFeature Name="version.dll!GetFileVersionInfoW" />
+          <AitFeature Name="version.dll!VerQueryValueW" />
+          <AitFeature Name="winhttp.dll!WinHttpCloseHandle" />
+          <AitFeature Name="winhttp.dll!WinHttpConnect" />
+          <AitFeature Name="winhttp.dll!WinHttpCrackUrl" />
+          <AitFeature Name="winhttp.dll!WinHttpOpen" />
+          <AitFeature Name="winhttp.dll!WinHttpOpenRequest" />
+          <AitFeature Name="winhttp.dll!WinHttpQueryDataAvailable" />
+          <AitFeature Name="winhttp.dll!WinHttpQueryHeaders" />
+          <AitFeature Name="winhttp.dll!WinHttpReadData" />
+          <AitFeature Name="winhttp.dll!WinHttpReceiveResponse" />
+          <AitFeature Name="winhttp.dll!WinHttpSendRequest" />
+          <AitFeature Name="winhttp.dll!WinHttpSetTimeouts" />
+          <AitFeature Name="gdiplus.dll!GdipAddPathArc" />
+          <AitFeature Name="gdiplus.dll!GdipAddPathBezier" />
+          <AitFeature Name="gdiplus.dll!GdipAddPathLine" />
+          <AitFeature Name="gdiplus.dll!GdipAlloc" />
+          <AitFeature Name="gdiplus.dll!GdipBitmapLockBits" />
+          <AitFeature Name="gdiplus.dll!GdipBitmapUnlockBits" />
+          <AitFeature Name="gdiplus.dll!GdipCloneBrush" />
+          <AitFeature Name="gdiplus.dll!GdipCloneImage" />
+          <AitFeature Name="gdiplus.dll!GdipClosePathFigure" />
+          <AitFeature Name="gdiplus.dll!GdipCreateBitmapFromScan0" />
+          <AitFeature Name="gdiplus.dll!GdipCreateBitmapFromStream" />
+          <AitFeature Name="gdiplus.dll!GdipCreateFromHDC" />
+          <AitFeature Name="gdiplus.dll!GdipCreatePath" />
+          <AitFeature Name="gdiplus.dll!GdipCreatePen1" />
+          <AitFeature Name="gdiplus.dll!GdipCreateRegion" />
+          <AitFeature Name="gdiplus.dll!GdipCreateSolidFill" />
+          <AitFeature Name="gdiplus.dll!GdipDeleteBrush" />
+          <AitFeature Name="gdiplus.dll!GdipDeleteGraphics" />
+          <AitFeature Name="gdiplus.dll!GdipDeletePath" />
+          <AitFeature Name="gdiplus.dll!GdipDeletePen" />
+          <AitFeature Name="gdiplus.dll!GdipDeleteRegion" />
+          <AitFeature Name="gdiplus.dll!GdipDisposeImage" />
+          <AitFeature Name="gdiplus.dll!GdipDrawArc" />
+          <AitFeature Name="gdiplus.dll!GdipDrawArcI" />
+          <AitFeature Name="gdiplus.dll!GdipDrawEllipse" />
+          <AitFeature Name="gdiplus.dll!GdipDrawEllipseI" />
+          <AitFeature Name="gdiplus.dll!GdipDrawImageRectI" />
+          <AitFeature Name="gdiplus.dll!GdipDrawLine" />
+          <AitFeature Name="gdiplus.dll!GdipDrawLines" />
+          <AitFeature Name="gdiplus.dll!GdipDrawPolygon" />
+          <AitFeature Name="gdiplus.dll!GdipDrawRectangle" />
+          <AitFeature Name="gdiplus.dll!GdipFillEllipse" />
+          <AitFeature Name="gdiplus.dll!GdipFillPath" />
+          <AitFeature Name="gdiplus.dll!GdipFillPolygon" />
+          <AitFeature Name="gdiplus.dll!GdipFree" />
+          <AitFeature Name="gdiplus.dll!GdipGetClip" />
+          <AitFeature Name="gdiplus.dll!GdipGetImageGraphicsContext" />
+          <AitFeature Name="gdiplus.dll!GdipGetImageWidth" />
+          <AitFeature Name="gdiplus.dll!GdipSetClipRectI" />
+          <AitFeature Name="gdiplus.dll!GdipSetClipRegion" />
+          <AitFeature Name="gdiplus.dll!GdipSetInterpolationMode" />
+          <AitFeature Name="gdiplus.dll!GdipSetPenEndCap" />
+          <AitFeature Name="gdiplus.dll!GdipSetPenLineJoin" />
+          <AitFeature Name="gdiplus.dll!GdipSetPenStartCap" />
+          <AitFeature Name="gdiplus.dll!GdipSetPixelOffsetMode" />
+          <AitFeature Name="gdiplus.dll!GdipSetSmoothingMode" />
+          <AitFeature Name="gdiplus.dll!GdiplusShutdown" />
+          <AitFeature Name="gdiplus.dll!GdiplusStartup" />
+          <AitFeature Name="bcrypt.dll!BCryptCloseAlgorithmProvider" />
+          <AitFeature Name="bcrypt.dll!BCryptCreateHash" />
+          <AitFeature Name="bcrypt.dll!BCryptDestroyHash" />
+          <AitFeature Name="bcrypt.dll!BCryptDestroyKey" />
+          <AitFeature Name="bcrypt.dll!BCryptFinishHash" />
+          <AitFeature Name="bcrypt.dll!BCryptHashData" />
+          <AitFeature Name="bcrypt.dll!BCryptOpenAlgorithmProvider" />
+          <AitFeature Name="bcrypt.dll!BCryptVerifySignature" />
+          <AitFeature Name="msvcrt.dll!__C_specific_handler" />
+          <AitFeature Name="msvcrt.dll!___lc_codepage_func" />
+          <AitFeature Name="msvcrt.dll!___mb_cur_max_func" />
+          <AitFeature Name="msvcrt.dll!__iob_func" />
+          <AitFeature Name="msvcrt.dll!__set_app_type" />
+          <AitFeature Name="msvcrt.dll!__setusermatherr" />
+          <AitFeature Name="msvcrt.dll!__wgetmainargs" />
+          <AitFeature Name="msvcrt.dll!__winitenv" />
+          <AitFeature Name="msvcrt.dll!_amsg_exit" />
+          <AitFeature Name="msvcrt.dll!_beginthreadex" />
+          <AitFeature Name="msvcrt.dll!_cexit" />
+          <AitFeature Name="msvcrt.dll!_commode" />
+          <AitFeature Name="msvcrt.dll!_endthreadex" />
+          <AitFeature Name="msvcrt.dll!_errno" />
+          <AitFeature Name="msvcrt.dll!_fmode" />
+          <AitFeature Name="msvcrt.dll!_initterm" />
+          <AitFeature Name="msvcrt.dll!_onexit" />
+          <AitFeature Name="msvcrt.dll!_read" />
+          <AitFeature Name="msvcrt.dll!_setjmp" />
+          <AitFeature Name="msvcrt.dll!_strdup" />
+          <AitFeature Name="msvcrt.dll!_ultoa" />
+          <AitFeature Name="msvcrt.dll!_ultow_s" />
+          <AitFeature Name="msvcrt.dll!_vsnwprintf" />
+          <AitFeature Name="msvcrt.dll!_wcmdln" />
+          <AitFeature Name="msvcrt.dll!_wcsicmp" />
+          <AitFeature Name="msvcrt.dll!_wtoi" />
+          <AitFeature Name="msvcrt.dll!abort" />
+          <AitFeature Name="msvcrt.dll!atof" />
+          <AitFeature Name="msvcrt.dll!atoi" />
+          <AitFeature Name="msvcrt.dll!calloc" />
+          <AitFeature Name="msvcrt.dll!exit" />
+          <AitFeature Name="msvcrt.dll!fprintf" />
+          <AitFeature Name="msvcrt.dll!fputc" />
+          <AitFeature Name="msvcrt.dll!fputs" />
+          <AitFeature Name="msvcrt.dll!fputwc" />
+          <AitFeature Name="msvcrt.dll!free" />
+          <AitFeature Name="msvcrt.dll!fwprintf" />
+          <AitFeature Name="msvcrt.dll!fwrite" />
+          <AitFeature Name="msvcrt.dll!getenv" />
+          <AitFeature Name="msvcrt.dll!iswalnum" />
+          <AitFeature Name="msvcrt.dll!iswalpha" />
+          <AitFeature Name="msvcrt.dll!iswdigit" />
+          <AitFeature Name="msvcrt.dll!iswspace" />
+          <AitFeature Name="msvcrt.dll!localeconv" />
+          <AitFeature Name="msvcrt.dll!longjmp" />
+          <AitFeature Name="msvcrt.dll!malloc" />
+          <AitFeature Name="msvcrt.dll!memchr" />
+          <AitFeature Name="msvcrt.dll!memcmp" />
+          <AitFeature Name="msvcrt.dll!memcpy" />
+          <AitFeature Name="msvcrt.dll!memmove" />
+          <AitFeature Name="msvcrt.dll!memset" />
+          <AitFeature Name="msvcrt.dll!printf" />
+          <AitFeature Name="msvcrt.dll!realloc" />
+          <AitFeature Name="msvcrt.dll!signal" />
+          <AitFeature Name="msvcrt.dll!strchr" />
+          <AitFeature Name="msvcrt.dll!strcmp" />
+          <AitFeature Name="msvcrt.dll!strerror" />
+          <AitFeature Name="msvcrt.dll!strlen" />
+          <AitFeature Name="msvcrt.dll!strncmp" />
+          <AitFeature Name="msvcrt.dll!strtoul" />
+          <AitFeature Name="msvcrt.dll!vfprintf" />
+          <AitFeature Name="msvcrt.dll!wcschr" />
+          <AitFeature Name="msvcrt.dll!wcscmp" />
+          <AitFeature Name="msvcrt.dll!wcslen" />
+          <AitFeature Name="msvcrt.dll!wcsncmp" />
+          <AitFeature Name="msvcrt.dll!wcsrchr" />
+          <AitFeature Name="msvcrt.dll!wcstol" />
+          <AitFeature Name="msvcrt.dll!wcstoul" />
+        </AitCategory>
+        <AitCategory Id="ApiDynamic">
+          <AitFeature Name="advapi32.dll!SystemFunction036" />
+          <AitFeature Name="kernel32.dll!GetCurrentApplicationUserModelId" />
+          <AitFeature Name="kernel32.dll!GetCurrentPackageInfo" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_close" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_column_blob" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_column_bytes" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_column_int64" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_column_text" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_finalize" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_open_v2" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_prepare_v2" />
+          <AitFeature Name="winsqlite3.dll!sqlite3_step" />
+          <AitFeature Name="kernelbase.dll!GetCurrentApplicationUserModelId" />
+          <AitFeature Name="kernelbase.dll!GetCurrentPackageInfo" />
+          <AitFeature Name="msvcrt.dll!pow" />
+          <AitFeature Name="msvcrt.dll!rand_s" />
+        </AitCategory>
+      </AitFile>
+    </AitStaticAnalysis>
+  </DEPENDENCY_INFORMATION>
+</REPORT>
