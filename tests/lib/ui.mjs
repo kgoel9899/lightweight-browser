@@ -71,7 +71,7 @@ export const ui = {
     const p = await page.eval(`(r=>({x:r.x+r.width/2,y:r.y+r.height/2}))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`);
     for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 });
   },
-  pages: async () => (await targets()).filter(t => t.type === 'page').map(t => t.url),
+  pages: async () => (await targets()).filter(t => t.type === 'page' && t.url !== 'about:blank').map(t => t.url),  // not the hidden view that extensions are added through
 };
 
 export const results = [];
