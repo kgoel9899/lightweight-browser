@@ -183,6 +183,8 @@ fn copy_tree(from: &Path, to: &Path, depth: usize) -> std::io::Result<()> {
 
 pub type Done = Box<dyn FnOnce(Result<String, String>)>;
 
+const PATIENCE: u64 = 60_000; // for one extension, in milliseconds
+
 /// Hands an unpacked extension to the engine. `dir` is already inside the profile.
 fn add_to_engine(p: &Rc<Profile>, dir: PathBuf, from_store: bool, done: Done) {
     let e = match read_manifest(&dir) {
@@ -203,7 +205,32 @@ fn add_to_engine(p: &Rc<Profile>, dir: PathBuf, from_store: bool, done: Done) {
             return fail("This PC's WebView2 Runtime is too old for extensions. Run Windows Update and try again.".into(), done);
         };
         let path = HSTRING::from(dir.as_os_str());
+        // The engine may not answer. Whoever waits goes on after a while, and the extension still counts if it comes later.
+        let told = Rc::new(Cell::new(Some(done)));
+        let over = {
+            let (pid, still) = (pid.clone(), Rc::new(Cell::new(true)));
+            move || {
+                if let Some(p) = app().profile(&pid).filter(|_| still.take()) {
+                    p.helper.busy.set(p.helper.busy.get() - 1);
+                }
+            }
+        };
+        if let Some(p) = app().profile(&pid) {
+            p.helper.busy.set(p.helper.busy.get() + 1);
+        }
+        later(5 * PATIENCE, over.clone());
+        let (late, name) = (told.clone(), e.name.clone());
+        later(PATIENCE, move || {
+            if let Some(done) = late.take() {
+                log("the engine hasn't answered about an extension yet");
+                done(Err(format!("{name} wasn't finished after a minute. If it doesn't show up under Extensions, add it from its page in the Chrome Web Store.")));
+            }
+        });
+        let (refused, refused_over, name) = (told.clone(), over.clone(), e.name.clone());
         let finished = once!(ProfileAddBrowserExtensionCompletedHandler, |r, x| {
+            let waiting = told.take();
+            over();
+            let done = move |r| if let Some(done) = waiting { done(r) };
             let (r, p) = (r.and(x.ok_or(E_FAIL.into())), app().profile(&pid));
             let (Ok(x), Some(p)) = (&r, p) else {
                 let code = r.err().map_or(0, |e| e.code().0);
@@ -232,7 +259,10 @@ fn add_to_engine(p: &Rc<Profile>, dir: PathBuf, from_store: bool, done: Done) {
             app().refresh();
             done(Ok(name));
         });
-        let _ = unsafe { p7.AddBrowserExtension(&path, finished) };
+        if unsafe { p7.AddBrowserExtension(&path, finished) }.is_err() && let Some(done) = refused.take() {
+            refused_over();
+            done(Err(format!("{name} couldn't be added.")));
+        }
     });
 }
 
@@ -386,24 +416,97 @@ pub fn store_id(url: &str) -> String {
 
 // ---------------------------------------------------------------- the engine's side of a profile
 
-/// Runs `f` with it, or None if there is none. The engine hands it out only through a web view. Any page of
-/// that profile will do; when there is none, a hidden one is made for the job and closed a little later.
+type Ask = Box<dyn FnOnce(Option<ICoreWebView2Profile>)>;
+
+/// A hidden web view for when no page of a profile is open. It's closed a little later, but not before the engine is done
+/// with an extension: its answer would never come.
+#[derive(Default)]
+pub struct Helper {
+    view: RefCell<Option<ICoreWebView2Controller>>,
+    coming: Cell<bool>,
+    busy: Cell<usize>, // work the engine hasn't finished
+    made: Cell<f64>,
+    waiting: RefCell<Vec<Ask>>,
+}
+
+fn profile_of(web: ICoreWebView2) -> Option<ICoreWebView2Profile> {
+    web.cast::<ICoreWebView2_13>().and_then(|w| unsafe { w.Profile() }).ok()
+}
+fn through(c: &ICoreWebView2Controller) -> Option<ICoreWebView2Profile> {
+    unsafe { c.CoreWebView2() }.ok().and_then(profile_of)
+}
+
+/// Runs `f` with it, or None if there is none. The engine hands it out only through a web view: any page of that profile
+/// will do, and a hidden one is made when there is none. What's asked for in the next few seconds shares it.
 pub fn with_profile(p: &Profile, f: impl FnOnce(Option<ICoreWebView2Profile>) + 'static) {
-    let of = |web: ICoreWebView2| web.cast::<ICoreWebView2_13>().and_then(|w| unsafe { w.Profile() }).ok();
     let open = app().tabs().into_iter().find(|t| t.has_page() && !t.own.get() && t.win().is_some_and(|w| !w.incognito && w.profile.id == p.id));
     if let Some(web) = open.and_then(|t| t.web()) {
-        return f(of(web));
+        return f(profile_of(web));
     }
-    let name = p.id.clone();
+    let h = &p.helper;
+    let view = h.view.borrow().clone().filter(|_| now() - h.made.get() < 5.0);
+    if let Some(c) = view {
+        return f(through(&c));
+    }
+    h.waiting.borrow_mut().push(Box::new(f));
+    if h.coming.replace(true) {
+        return;
+    }
+    let (pid, answered) = (p.id.clone(), Rc::new(Cell::new(false)));
+    let came = move |c: Option<ICoreWebView2Controller>| {
+        if !answered.replace(true) {
+            helper_came(&pid, c);
+        } else if let Some(c) = c {
+            let _ = unsafe { c.Close() };
+        }
+    };
+    let (late, name) = (came.clone(), p.id.clone());
+    later(30_000, move || late(None)); // whoever waits is told either way
     app().with_engine(move || {
+        let failed = came.clone();
         let made = once!(CreateCoreWebView2ControllerCompletedHandler, |_, c| {
-            f(c.as_ref().and_then(|c| unsafe { c.CoreWebView2() }.ok()).and_then(of));
-            if let Some(c) = c {
-                let _ = unsafe { c.SetIsVisible(false) };
-                later(20_000, move || drop(unsafe { c.Close() }));
-            }
+            came(c);
         });
-        let _ = make_view(app().msg.get(), &name, made);
+        if make_view(app().msg.get(), &name, made).is_err() {
+            failed(None);
+        }
+    });
+}
+fn helper_came(pid: &str, c: Option<ICoreWebView2Controller>) {
+    let Some(p) = app().profile(pid) else {
+        if let Some(c) = c {
+            let _ = unsafe { c.Close() };
+        }
+        return;
+    };
+    let (h, e) = (&p.helper, c.as_ref().and_then(through));
+    if let Some(c) = &c {
+        let _ = unsafe { c.SetIsVisible(false) };
+        h.made.set(now());
+        close_helper(pid.into(), c.clone(), 20_000);
+    } else {
+        log("no view for a profile");
+    }
+    if c.is_some() {
+        h.view.replace(c);
+    }
+    h.coming.set(false);
+    for f in h.waiting.take() {
+        f(e.clone());
+    }
+}
+fn close_helper(pid: String, c: ICoreWebView2Controller, ms: u64) {
+    later(ms, move || {
+        if let Some(p) = app().profile(&pid) {
+            if p.helper.busy.get() > 0 {
+                return close_helper(pid, c, 2000);
+            }
+            let mut view = p.helper.view.borrow_mut();
+            if view.as_ref() == Some(&c) {
+                *view = None;
+            }
+        }
+        let _ = unsafe { c.Close() };
     });
 }
 fn make_view(parent: HWND, profile: &str, done: &ICoreWebView2CreateCoreWebView2ControllerCompletedHandler) -> windows::core::Result<()> {

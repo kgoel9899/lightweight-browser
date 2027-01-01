@@ -42,6 +42,7 @@ pub struct Profile {
     pub ad_job: Cell<u32>, // counts the ad blocker's changes: see adblock.rs
     pub synced: Cell<bool>, // settings and extensions have been handed to the engine
     pub cookies: crate::cookies::Kept,
+    pub helper: crate::extensions::Helper,
     icons: RefCell<HashMap<String, Option<Rc<Picture>>>>, // site pictures by host
 }
 
@@ -226,6 +227,7 @@ impl App {
             ad_until: Cell::new(None),
             ad_job: Cell::new(0),
             synced: Cell::new(false),
+            helper: Default::default(),
             cookies: Default::default(),
             icons: RefCell::default(),
             dir,
@@ -433,16 +435,21 @@ pub fn add_resting(w: &Rc<Window>, url: &str, title: &str) -> Rc<Tab> {
     t
 }
 
+pub fn icon_file(profile_dir: &Path, host: &str) -> PathBuf {
+    let name: String = sha256(host.as_bytes())[..8].iter().map(|b| format!("{b:02x}")).collect();
+    profile_dir.join("Icons").join(name + ".png")
+}
+
 impl Profile {
+    /// Looks again for the pictures that weren't there.
+    pub fn retry_icons(&self) {
+        self.icons.borrow_mut().retain(|_, p| p.is_some());
+    }
     pub fn zoom_for(&self, url: &str) -> f64 {
         self.zooms.borrow()[url_host(url)].as_f64().filter(|z| (0.25..=5.0).contains(z)).unwrap_or(1.0)
     }
     pub fn save_zooms(&self) {
         save_json(&self.dir.join("zoom.json"), &self.zooms.borrow());
-    }
-    fn icon_file(&self, host: &str) -> PathBuf {
-        let name: String = sha256(host.as_bytes())[..8].iter().map(|b| format!("{b:02x}")).collect();
-        self.dir.join("Icons").join(name + ".png")
     }
     /// The picture of the site at `url`, if one has been seen.
     pub fn icon_for(&self, url: &str) -> Option<Rc<Picture>> {
@@ -453,7 +460,7 @@ impl Profile {
         if let Some(p) = self.icons.borrow().get(&h) {
             return p.clone();
         }
-        let p = std::fs::read(self.icon_file(&h)).ok().and_then(|png| Picture::from_png(&png, 32)).map(Rc::new);
+        let p = std::fs::read(icon_file(&self.dir, &h)).ok().and_then(|png| Picture::from_png(&png, 32)).map(Rc::new);
         let mut icons = self.icons.borrow_mut();
         if icons.len() > 300 {
             icons.clear();
@@ -466,7 +473,7 @@ impl Profile {
         if h.is_empty() || !url.starts_with("http") {
             return;
         }
-        let f = self.icon_file(&h);
+        let f = icon_file(&self.dir, &h);
         if std::fs::read(&f).is_ok_and(|old| old == png) {
             return;
         }

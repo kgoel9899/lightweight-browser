@@ -1,6 +1,7 @@
 // Test data made on the spot: a Chrome profile with bookmarks, history and two extensions.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash, generateKeyPairSync } from 'node:crypto';
+import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const put = (f, v) => writeFileSync(f, typeof v === 'string' || Buffer.isBuffer(v) ? v : JSON.stringify(v));
@@ -25,6 +26,13 @@ export function session(tabs) {
     change(0, int(1), int(99)), page(99, 0, 'https://example.com/closed', 'Closed'), change(16, int(99), int(0), int(0), int(0))]);
 }
 
+// A square picture in one colour.
+export function png(size, rgb) {
+  const part = (kind, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length); b.write(kind, 4); d.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + d.length)), 8 + d.length); return b; };
+  const head = Buffer.from([0, 0, 0, size, 0, 0, 0, size, 8, 2, 0, 0, 0]), line = Buffer.from([0, ...Array(size).fill(rgb).flat()]);
+  return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), part('IHDR', head), part('IDAT', deflateSync(Buffer.concat(Array(size).fill(line)))), part('IEND', Buffer.alloc(0))]);
+}
+
 export async function makeChrome(dir) {
   const prof = join(dir, 'Default');
   mkdirSync(prof, { recursive: true });
@@ -42,6 +50,12 @@ export async function makeChrome(dir) {
     const now = (BigInt(Date.now()) + 11644473600000n) * 1000n;
     add.run('https://example.org/from-chrome', 'A page from Chrome', 5, 2, now - 3600000000n);
     db.close();
+    const fav = new DatabaseSync(join(prof, 'Favicons'));
+    fav.exec('CREATE TABLE icon_mapping(id INTEGER PRIMARY KEY,page_url LONGVARCHAR NOT NULL,icon_id INTEGER);CREATE TABLE favicon_bitmaps(id INTEGER PRIMARY KEY,icon_id INTEGER NOT NULL,last_updated INTEGER DEFAULT 0,image_data BLOB,width INTEGER DEFAULT 0,height INTEGER DEFAULT 0,last_requested INTEGER DEFAULT 0)');
+    const icon = (n, page, ...sizes) => { fav.prepare('INSERT INTO icon_mapping(page_url,icon_id) VALUES(?,?)').run(page, n); for (const [w, rgb] of sizes) fav.prepare('INSERT INTO favicon_bitmaps(icon_id,image_data,width,height) VALUES(?,?,?,?)').run(n, png(w, rgb), w, w); };
+    icon(1, 'https://example.org/from-chrome', [16, [200, 0, 0]], [32, [0, 160, 70]]);
+    icon(2, 'https://example.com/', [16, [40, 90, 220]]);
+    fav.close();
   } catch (e) { console.log('no sqlite in this Node: ' + e.message); }
   const root = join(prof, 'Extensions');
   const helper = makeExtension(root, 'Test helper', {

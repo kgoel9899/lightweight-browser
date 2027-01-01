@@ -27,6 +27,7 @@ void Background(std::function<void()> f) {
       }, p, WT_EXECUTELONGFUNCTION))
     delete p;
 }
+void Later(int ms, std::function<void()> f) { Background([=] { Sleep(ms); Post(f); }); }
 
 // A short log for problem reports. No addresses, titles or anything typed.
 void Log(const wchar_t* f, ...) {
@@ -50,12 +51,12 @@ void Log(const wchar_t* f, ...) {
 
 // ---------------------------------------------------------------- profiles
 
-static std::wstring IconFile(const Profile* p, const std::wstring& host) {
+std::wstring IconFile(const std::wstring& dir, const std::wstring& host) {
   std::string h = Utf8(host);
   auto d = Sha256(h.data(), h.size());
   std::wstring n;
   for (size_t i = 0; i < 8 && i < d.size(); ++i) n += Fmt(L"%02x", d[i]);
-  return Join(Join(p->dir, L"Icons"), n + L".png");
+  return Join(Join(dir, L"Icons"), n + L".png");
 }
 HBITMAP Profile::IconFor(const std::wstring& url) {
   std::wstring h = UrlHost(url);
@@ -63,14 +64,14 @@ HBITMAP Profile::IconFor(const std::wstring& url) {
   auto it = icons.find(h);
   if (it != icons.end()) return it->second;
   std::string png;
-  HBITMAP b = ReadAll(IconFile(this, h), png) ? PngToBitmap(png, 32) : nullptr;
+  HBITMAP b = ReadAll(IconFile(dir, h), png) ? PngToBitmap(png, 32) : nullptr;
   if (icons.size() > 300) { for (auto& k : icons) if (k.second) DeleteObject(k.second); icons.clear(); }
   return icons[h] = b;
 }
 void Profile::SaveIcon(const std::wstring& url, const std::string& png) {
   std::wstring h = UrlHost(url);
   if (h.empty() || !Starts(url, L"http")) return;
-  std::wstring f = IconFile(this, h);
+  std::wstring f = IconFile(dir, h);
   std::string old;
   if (ReadAll(f, old) && old == png) return;
   MakeDirs(Join(dir, L"Icons"));

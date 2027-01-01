@@ -114,9 +114,14 @@ static bool CopyTree(const std::wstring& from, const std::wstring& to, bool top,
   return true;
 }
 
+static const int kPatience = 60000;  // for one extension, in milliseconds
+
 // Hands an unpacked extension to the engine. `dir` is already inside the profile.
 static void AddToEngine(Profile* p, const std::wstring& dir, bool fromStore, const std::wstring& want,
-                        std::function<void(std::wstring, std::wstring)> done) {
+                        std::function<void(std::wstring, std::wstring)> then) {
+  // The engine may not answer. Whoever waits goes on after a while, and the extension still counts if it comes later.
+  auto told = std::make_shared<bool>(false);
+  auto done = [told, then](std::wstring err, std::wstring name) { if (!*told) { *told = true; then(err, name); } };
   ExtInfo e;
   std::wstring err;
   if (!ReadManifest(dir, e, err)) { RemoveTree(dir); done(err, L""); return; }
@@ -128,8 +133,20 @@ static void AddToEngine(Profile* p, const std::wstring& dir, bool fromStore, con
     done(engine ? L"This PC's WebView2 Runtime is too old for extensions. Run Windows Update and try again." : L"The web engine isn't running. Try again.", L"");
     return;
   }
+  if (Profile* p = FindProfile(pid)) ++p->helperBusy;
+  auto over = [pid, still = std::make_shared<bool>(true)] {
+    if (Profile* p = FindProfile(pid); p && *still) --p->helperBusy;
+    *still = false;
+  };
+  Later(5 * kPatience, over);
+  Later(kPatience, [=] {
+    if (*told) return;
+    Log(L"the engine hasn't answered about an extension yet");
+    done(e.name + L" wasn't finished after a minute. If it doesn't show up under Extensions, add it from its page in the Chrome Web Store.", L"");
+  });
   HRESULT hr = p7->AddBrowserExtension(dir.c_str(), Cb<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler>(
       [=](HRESULT hr, ICoreWebView2BrowserExtension* x) {
+        over();
         Profile* p = FindProfile(pid);
         if (FAILED(hr) || !x || !p) {
           Log(L"adding an extension failed: 0x%08lx", (unsigned long)hr);
@@ -161,7 +178,7 @@ static void AddToEngine(Profile* p, const std::wstring& dir, bool fromStore, con
         for (auto& w : g.windows) { w->Redraw(true); w->Layout(); }
         done(L"", n.name);
       }).Get());
-  if (FAILED(hr)) { RemoveTree(dir); done(e.name + L" couldn't be added.", L""); }
+  if (FAILED(hr)) { over(); RemoveTree(dir); done(e.name + L" couldn't be added.", L""); }
   });
 }
 
@@ -310,35 +327,65 @@ std::wstring StoreId(const std::wstring& url) {
   return id;
 }
 
-// The engine hands out its profile object only through a web view. Any page of that profile will do; when
-// there is none, a hidden one is made for the job and closed a little later.
+// The engine hands out its profile object only through a web view. Any page of that profile will do. When there is none, a
+// hidden one is made for the job and closed a little later, but not before the engine is done with an extension: its answer
+// would never come. What's asked for in the next few seconds shares it.
+static ComPtr<ICoreWebView2Profile> ProfileOf(ICoreWebView2* web) {
+  ComPtr<ICoreWebView2_13> w13;
+  ComPtr<ICoreWebView2Profile> e;
+  if (web && SUCCEEDED(web->QueryInterface(IID_PPV_ARGS(&w13)))) w13->get_Profile(&e);
+  return e;
+}
+static ComPtr<ICoreWebView2Profile> ProfileOf(ICoreWebView2Controller* c) {
+  ComPtr<ICoreWebView2> web;
+  if (c) c->get_CoreWebView2(&web);
+  return ProfileOf(web.Get());
+}
+static void CloseHelper(const std::wstring& pid, ComPtr<ICoreWebView2Controller> c, int ms) {
+  Later(ms, [=] {
+    Profile* p = FindProfile(pid);
+    if (p && p->helperBusy) { CloseHelper(pid, c, 2000); return; }
+    if (p && p->helper == c) p->helper = nullptr;
+    c->Close();
+  });
+}
+static void HelperCame(const std::wstring& pid, ICoreWebView2Controller* c) {
+  Profile* p = FindProfile(pid);
+  if (!p) { if (c) c->Close(); return; }
+  if (c) {
+    c->put_IsVisible(FALSE);
+    p->helper = c;
+    p->helperMade = GetTickCount64();
+    CloseHelper(pid, c, 20000);
+  } else Log(L"no view for a profile");
+  p->helperComing = false;
+  auto e = ProfileOf(c);
+  auto q = std::move(p->whenHelper);
+  p->whenHelper.clear();
+  for (auto& f : q) f(e.Get());
+}
 void WithProfile(Profile* p, std::function<void(ICoreWebView2Profile*)> f) {
-  auto from = [](ICoreWebView2* web) {
-    ComPtr<ICoreWebView2_13> w13;
-    ComPtr<ICoreWebView2Profile> e;
-    if (web && SUCCEEDED(web->QueryInterface(IID_PPV_ARGS(&w13)))) w13->get_Profile(&e);
-    return e;
-  };
   for (auto& w : g.windows) for (auto& t : w->tabs)
-    if (t->web && !t->own && !w->incognito && w->profile == p) { f(from(t->web.Get()).Get()); return; }
-  std::wstring name = p->id;
+    if (t->web && !t->own && !w->incognito && w->profile == p) { f(ProfileOf(t->web.Get()).Get()); return; }
+  if (p->helper && GetTickCount64() - p->helperMade < 5000) { f(ProfileOf(p->helper.Get()).Get()); return; }
+  p->whenHelper.push_back(std::move(f));
+  if (p->helperComing) return;
+  p->helperComing = true;
+  const std::wstring pid = p->id;
+  auto answered = std::make_shared<bool>(false);
+  auto came = [=](ICoreWebView2Controller* c) {
+    if (*answered) { if (c) c->Close(); return; }
+    *answered = true;
+    HelperCame(pid, c);
+  };
+  Later(30000, [=] { came(nullptr); });  // whoever waits is told either way
   WithEngine([=] {
     ComPtr<ICoreWebView2Environment10> e10;
     ComPtr<ICoreWebView2ControllerOptions> opt;
-    if (!g.env || FAILED(g.env.As(&e10)) || FAILED(e10->CreateCoreWebView2ControllerOptions(&opt))) { f(nullptr); return; }
-    opt->put_ProfileName(name.c_str());
-    if (FAILED(e10->CreateCoreWebView2ControllerWithOptions(g.msg, opt.Get(), Cb<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>([=](HRESULT hr, ICoreWebView2Controller* c) {
-          ComPtr<ICoreWebView2> web;
-          if (SUCCEEDED(hr) && c) { c->put_IsVisible(FALSE); c->get_CoreWebView2(&web); }
-          f(from(web.Get()).Get());
-          if (!c) return;
-          ComPtr<ICoreWebView2Controller> keep = c;
-          Background([keep]() mutable {
-            Sleep(20000);
-            auto* raw = keep.Detach();
-            Post([raw] { raw->Close(); raw->Release(); });
-          });
-        }).Get()))) f(nullptr);
+    if (!g.env || FAILED(g.env.As(&e10)) || FAILED(e10->CreateCoreWebView2ControllerOptions(&opt))) { came(nullptr); return; }
+    opt->put_ProfileName(pid.c_str());
+    if (FAILED(e10->CreateCoreWebView2ControllerWithOptions(g.msg, opt.Get(), Cb<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
+          [=](HRESULT, ICoreWebView2Controller* c) { came(c); }).Get()))) came(nullptr);
   });
 }
 

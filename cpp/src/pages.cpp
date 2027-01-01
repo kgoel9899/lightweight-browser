@@ -19,8 +19,20 @@ std::wstring FromEngine(const std::wstring& u) {
   return r;
 }
 
-std::string PageFor(const std::wstring& url, std::wstring& type) {
+// A website's icon is at /icon/<host>, an extension's at /extension/<id>.
+static std::string IconOf(Profile* p, const std::wstring& what, const std::wstring& of) {
+  std::string png;
+  if (what == L"icon") ReadAll(IconFile(p->dir, of), png);
+  else if (ExtInfo* e = p->Ext(of); e && !e->icon.empty()) ReadAll(Join(e->dir, Replace(e->icon, L"/", L"\\")), png);
+  return png;
+}
+
+std::string PageFor(Profile* p, const std::wstring& url, std::wstring& type) {
   std::wstring h = UrlHost(url);
+  if (h == L"icon" || h == L"extension") {
+    type = L"image/png";
+    return p ? IconOf(p, h, url.substr(std::min(url.size(), 11 + h.size()))) : "";
+  }
   type = L"text/html; charset=utf-8";
   for (auto k : {L"settings", L"profiles", L"memory", L"extensions", L"import", L"passwords", L"bookmarks", L"history", L"clear", L"help"})
     if (h == k) return Asset(L"PAGES");  // one file holds all of them
@@ -338,5 +350,5 @@ void PageMessage(Tab* t, const Json& m) {
     Reply(id, j);
   }
   else if (c == L"import.scan") { Background([id] { Json v = ScanChrome(); Post([id, v] { Json j = Msg(L"chrome"); j.Set(L"v", v); Reply(id, j); }); }); }
-  else if (c == L"import.run") ImportChrome(p, m, [id](Json r) { Json j = Msg(L"imported"); j.Set(L"v", r); Reply(id, j); });
+  else if (c == L"import.run") ImportChrome(p, m, [id](std::wstring name, int at, int of) { Json j = Msg(L"importing"); j.Set(L"name", name); j.Set(L"at", at); j.Set(L"of", of); Reply(id, j); }, [id](Json r) { Json j = Msg(L"imported"); j.Set(L"v", r); Reply(id, j); });
 }

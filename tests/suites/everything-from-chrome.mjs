@@ -11,6 +11,16 @@ export default async ({ chrome, local, seen }) => {
   await p.eval('[...document.querySelectorAll("button")].find(b=>b.textContent==="Import").click()');
   await soon('the import says what it did', async () => /Settings brought over/.test(await p.eval(text)) && /2 tabs added/.test(await p.eval(text)), () => p.eval(text), 30000);
   await sleep(500); await ui.shot('import-everything-done');
+  // The websites' icons came too, and the lists show them.
+  const icons = `[...document.querySelectorAll(".item .ic")].map(i=>i.closest(".item").innerText.split("\\n").filter(Boolean).find(t=>!/^\\d|^.$/.test(t))+": "+(i.naturalWidth||i.textContent)).join()`;
+  await ui.go('feather://history', 1500); p = await attach(t => t.url.endsWith('/history'));
+  await soon('history shows a site\'s icon from Chrome, the sharper one', () => p.eval(icons).then(t => t.includes('A page from Chrome: 32')), () => p.eval(icons));
+  await ui.shot('history-icons');
+  await ui.go('feather://bookmarks', 1500); p = await attach(t => t.url.endsWith('/bookmarks'));
+  await soon('bookmarks too', () => p.eval(icons).then(t => t.includes('Imported three: 16')), () => p.eval(icons));
+  await ui.shot('bookmarks-icons');
+  await ui.go('feather://extensions', 1500); p = await attach(t => t.url.endsWith('/extensions'));
+  await soon('an extension without one shows its first letter', () => p.eval('[...document.querySelectorAll(".row .ic")].map(i=>i.textContent||i.naturalWidth).join()==="T"'), () => p.eval('document.querySelector("main").innerHTML'));
   const s = read(join(local, 'settings.json'));
   check('home page, search engine, theme and bookmarks bar are Chrome\'s', s.home === 'https://home.example.com/' && s.search === 'https://duckduckgo.com/?q=%s' && s.theme === 1 && s.bookmarksBar === true, s);
   check('sites that stay awake came over', s.neverSleep.includes('music.example.com'), s.neverSleep);
@@ -31,12 +41,12 @@ export default async ({ chrome, local, seen }) => {
   // What an extension has saved. The engine's own copy of the helper's data stands in for Chrome's.
   const kind = 'Local Extension Settings', id = chrome.helper.id;
   await ui.extension(0); p = await attach(t => t.url.includes(id + '/popup'));
-  await p.eval('chrome.storage.local.set({kept:"from Chrome"})'); await ui.key('escape', 1500);
+  await soon('an extension can save something', () => p.eval('chrome.storage?.local.set({kept:"from Chrome"}).then(()=>true)')); await ui.key('escape', 1500);
   const from = join(local, 'Engine/EBWebView/WV2Profile_default', kind, id);
   check('the engine keeps extension data where Chrome does', existsSync(from));
   cpSync(from, join(local, 'chrome/Default', kind, id), { recursive: true, filter: f => !f.endsWith('LOCK') });
   await ui.go('feather://profiles', 1500); p = await attach(t => t.url.endsWith('/profiles'));
-  await p.eval('send("profiles.add",{name:"Second"})'); await sleep(2000);
+  await p.eval('chrome.webview.postMessage({c:"profiles.add",name:"Second"})'); await sleep(2000);
   await ui.go('feather://import', 1500);
   p = await attach(t => t.url.endsWith('/import'));
   await soon('a second profile can import too', () => p.eval(text).then(t => t.includes('Test helper')));
@@ -44,13 +54,14 @@ export default async ({ chrome, local, seen }) => {
   await soon('... just the extension', () => p.eval(text).then(t => t.includes('Test helper added')), () => p.eval(text), 20000);
   await ui.go('localhost:8123/b.html', 2000);
   await ui.extension(0); p = await attach(t => t.url.includes(id + '/popup'));
-  await soon('the extension still has what it saved in Chrome', () => p.eval('chrome.storage.local.get("kept").then(r=>r.kept==="from Chrome")'));
+  await soon('the extension still has what it saved in Chrome', () => p.eval('chrome.storage?.local.get("kept").then(r=>r.kept==="from Chrome")'), () => p.eval('chrome.storage?.local.get().then(r=>JSON.stringify(r))'));
   await ui.key('escape');
 
   // Passwords, from the file that Chrome exports.
   const file = 'chrome-passwords.csv';
   writeFileSync(join(local, file), '\ufeffname,url,username,password,note\r\nlocalhost,http://localhost:8123/login.html,kg@example.com,"pa""ss, word",\r\nexample.com,https://example.com/,someone,secret,"two\r\nlines"\r\napp,android://abc@com.example/,x,y,\r\n');
   await ui.go('feather://passwords', 1500); p = await attach(t => t.url.endsWith('/passwords'));
+  await soon('the page for passwords opens', () => p.eval('!!document.querySelector("main .bar button.main")'));
   await ui.tap(p, 'main .bar button.main'); await sleep(2500);
   await ui.type(seen(file)); await ui.key('Return', 1500);
   await soon('passwords come from Chrome\'s export', () => p.eval(text).then(t => t.includes('2 passwords added') && t.includes('kg@example.com')), () => p.eval(text));

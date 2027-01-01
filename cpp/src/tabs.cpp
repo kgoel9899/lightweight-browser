@@ -348,19 +348,20 @@ static void Wire(Tab* t) {
   if (t->own) {
   w->AddWebResourceRequestedFilter(L"*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
   w->add_WebResourceRequested(Cb<ICoreWebView2WebResourceRequestedEventHandler>(
-      [](ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* a) {
+      [id](ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* a) {
         ComPtr<ICoreWebView2WebResourceRequest> rq;
         a->get_Request(&rq);
         LPWSTR u = nullptr;
         if (rq) rq->get_Uri(&u);
         std::wstring type;
-        std::string body = PageFor(FromEngine(Take(u)), type);
+        Tab* t = TabById(id);
+        std::string body = PageFor(t ? t->win->profile : nullptr, FromEngine(Take(u)), type);
         ComPtr<IStream> st;
         st.Attach(SHCreateMemStream((const BYTE*)body.data(), (UINT)body.size()));
         ComPtr<ICoreWebView2WebResourceResponse> rs;
         g.env->CreateWebResourceResponse(st.Get(), body.empty() ? 404 : 200, body.empty() ? L"Not Found" : L"OK",
-            (L"Content-Type: " + type + L"\r\nCache-Control: no-store\r\n"
-             L"Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'").c_str(), &rs);
+            (L"Content-Type: " + type + L"\r\nCache-Control: " + (type == L"image/png" ? L"max-age=600" : L"no-store") + L"\r\n"
+             L"Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'").c_str(), &rs);
         a->put_Response(rs.Get());
       }).Get(), &k);
   w->add_WebMessageReceived(Cb<ICoreWebView2WebMessageReceivedEventHandler>(

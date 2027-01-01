@@ -45,7 +45,6 @@ static bool Unpack(const std::wstring& to, const std::vector<std::wstring>& site
 
 static void Tidy(const std::wstring& root, const std::wstring& keep) { for (auto& d : ListDir(root, true)) if (d != keep) RemoveTree(Join(root, d)); }
 
-static void Later(int ms, std::function<void()> f) { Background([=] { Sleep(ms); Post(f); }); }
 // The engine drops the connections of a profile when it takes in rules, and a page that's on its way then fails. So a new tab
 // waits for the rules, and the rules wait until nothing is loading, for ten seconds at most (one, when the person has just
 // switched it). A page that fails all the same is asked for again.

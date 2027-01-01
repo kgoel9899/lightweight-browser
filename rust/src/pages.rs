@@ -39,6 +39,17 @@ pub fn source(url: &str) -> Option<&'static str> {
     PAGES.contains(&url_host(url).as_str()).then_some(include_str!("../../shared/pages.html"))
 }
 
+/// A website's icon is at /icon/<host>, an extension's at /extension/<id>.
+pub fn picture(p: &Profile, url: &str) -> Option<Vec<u8>> {
+    let (what, of) = url.strip_prefix(OWN)?.split_once('/')?;
+    let file = match what {
+        "icon" => icon_file(&p.dir, of),
+        "extension" => p.ext(of).filter(|e| !e.icon.is_empty()).map(|e| e.dir.join(e.icon.replace('/', "\\")))?,
+        _ => return None,
+    };
+    std::fs::read(file).ok()
+}
+
 /// Shows one of our pages, reusing a tab that already has it.
 pub fn open(w: &Rc<Window>, name: &str) {
     let url = format!("{OWN}{name}");
@@ -247,7 +258,7 @@ pub fn message(t: &Rc<Tab>, w: &Rc<Window>, m: &Value) {
         }
         "pw.delete" => reply(id, "pw.deleted", json!({"ok": EXPORTED.take().is_some_and(|f| std::fs::remove_file(f).is_ok())})),
         "import.scan" => import::scan_later(move |v| reply(id, "chrome", json!({"v": v}))),
-        "import.run" => import::run(p, m, move |r| reply(id, "imported", json!({"v": r}))),
+        "import.run" => import::run(p, m, move |name, at, of| reply(id, "importing", json!({"name": name, "at": at, "of": of})), move |r| reply(id, "imported", json!({"v": r}))),
         _ => {}
     }
 }

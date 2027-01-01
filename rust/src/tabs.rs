@@ -567,10 +567,13 @@ fn wire_own_pages(id: i32, web: &ICoreWebView2) {
         let (Some(a), Some(env)) = (a, app().env()) else { return Ok(()) };
         unsafe {
             let rq = a.Request()?;
-            let page = pages::source(&pages::from_engine(&get_str(|p| rq.Uri(p))));
-            let (code, reason, kind) = if page.is_some() { (200, w!("OK"), "text/html; charset=utf-8") } else { (404, w!("Not Found"), "text/plain") };
-            let head = format!("Content-Type: {kind}\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'");
-            let body = SHCreateMemStream(Some(page.unwrap_or("").as_bytes()));
+            let url = pages::from_engine(&get_str(|p| rq.Uri(p)));
+            let png = app().tab(id).and_then(|t| t.win()).and_then(|w| pages::picture(&w.profile, &url));
+            let page = png.as_deref().or(pages::source(&url).map(str::as_bytes));
+            let (code, reason) = if page.is_some() { (200, w!("OK")) } else { (404, w!("Not Found")) };
+            let (kind, keep) = if png.is_some() { ("image/png", "max-age=600") } else { ("text/html; charset=utf-8", "no-store") };
+            let head = format!("Content-Type: {kind}\r\nCache-Control: {keep}\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'");
+            let body = SHCreateMemStream(Some(page.unwrap_or_default()));
             a.SetResponse(&env.CreateWebResourceResponse(body.as_ref(), code, reason, &HSTRING::from(head))?)?;
         }
     });

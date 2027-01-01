@@ -306,7 +306,13 @@ Json ScanChrome() {
 
 struct Row { std::wstring url, title; double last; int visits, typed; };
 
-static bool ReadHistory(const std::wstring& file, std::vector<Row>& rows) {
+// One row of an answer.
+struct Cells {
+  std::function<std::wstring(int)> text;
+  std::function<long long(int)> number;
+  std::function<std::string(int)> bytes;
+};
+static bool Query(const std::wstring& file, const char* sql, const std::function<void(const Cells&)>& row) {
   HMODULE m = LoadLibraryExW(L"winsqlite3.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
   if (!m) return false;
   typedef struct sqlite3 sqlite3;
@@ -316,12 +322,14 @@ static bool ReadHistory(const std::wstring& file, std::vector<Row>& rows) {
   FN(int, prepare_v2, sqlite3*, const char*, int, sqlite3_stmt**, const char**);
   FN(int, step, sqlite3_stmt*);
   FN(const unsigned char*, column_text, sqlite3_stmt*, int);
+  FN(const void*, column_blob, sqlite3_stmt*, int);
+  FN(int, column_bytes, sqlite3_stmt*, int);
   FN(long long, column_int64, sqlite3_stmt*, int);
   FN(int, finalize, sqlite3_stmt*);
   FN(int, close, sqlite3*);
 #undef FN
   bool ok = false;
-  if (open_v2 && prepare_v2 && step && column_text && column_int64 && finalize && close) {
+  if (open_v2 && prepare_v2 && step && column_text && column_blob && column_bytes && column_int64 && finalize && close) {
     // Chrome keeps the file locked while it runs, so read a copy.
     wchar_t tmp[MAX_PATH + 1], f[MAX_PATH + 1];
     GetTempPathW(MAX_PATH, tmp);
@@ -330,18 +338,10 @@ static bool ReadHistory(const std::wstring& file, std::vector<Row>& rows) {
       sqlite3* db = nullptr;
       sqlite3_stmt* st = nullptr;
       if (!open_v2(Utf8(f).c_str(), &db, 2 /* read and write: it may need to finish Chrome's last change in the copy */, nullptr) &&
-          !prepare_v2(db, "SELECT url,title,last_visit_time,visit_count,typed_count FROM urls WHERE hidden=0 ORDER BY last_visit_time DESC LIMIT 20000", -1, &st, nullptr)) {
-        while (step(st) == 100) {
-          auto* u = column_text(st, 0);
-          auto* t = column_text(st, 1);
-          Row r;
-          r.url = u ? Wide((const char*)u) : L"";
-          r.title = t ? Wide((const char*)t) : L"";
-          r.last = column_int64(st, 2) / 1e6 - 11644473600.0;
-          r.visits = (int)column_int64(st, 3);
-          r.typed = (int)column_int64(st, 4);
-          if (Starts(r.url, L"http")) rows.push_back(std::move(r));
-        }
+          !prepare_v2(db, sql, -1, &st, nullptr)) {
+        const Cells c = {[&](int i) { auto* t = column_text(st, i); return t ? Wide((const char*)t) : std::wstring(); }, [&](int i) { return column_int64(st, i); },
+                         [&](int i) { auto* b = (const char*)column_blob(st, i); return b ? std::string(b, column_bytes(st, i)) : std::string(); }};
+        while (step(st) == 100) row(c);
         ok = true;
       }
       if (st) finalize(st);
@@ -352,6 +352,31 @@ static bool ReadHistory(const std::wstring& file, std::vector<Row>& rows) {
   }
   FreeLibrary(m);
   return ok;
+}
+
+static bool ReadHistory(const std::wstring& file, std::vector<Row>& rows) {
+  return Query(file, "SELECT url,title,last_visit_time,visit_count,typed_count FROM urls WHERE hidden=0 ORDER BY last_visit_time DESC LIMIT 20000", [&](const Cells& c) {
+    Row r = {c.text(0), c.text(1), c.number(2) / 1e6 - 11644473600.0, (int)c.number(3), (int)c.number(4)};
+    if (Starts(r.url, L"http")) rows.push_back(std::move(r));
+  });
+}
+
+// The websites' icons, by host: for each the one whose size is nearest to the 32 dots that Feather draws from.
+static void ReadIcons(const std::wstring& file, const std::wstring& dir) {
+  std::map<std::wstring, std::pair<int, std::string>> best;
+  std::map<std::wstring, bool> have;
+  Query(file, "SELECT m.page_url,b.width,b.image_data FROM icon_mapping m JOIN favicon_bitmaps b ON b.icon_id=m.icon_id WHERE b.width>=16 ORDER BY m.id DESC LIMIT 60000", [&](const Cells& c) {
+    const std::wstring url = c.text(0), host = UrlHost(url);
+    if (!Starts(url, L"http") || host.empty()) return;
+    auto h = have.find(host);
+    if (h == have.end()) h = have.emplace(host, Exists(IconFile(dir, host))).first;  // Feather has seen it since
+    const int off = std::abs((int)c.number(1) - 32);
+    auto b = best.find(host);
+    if (h->second || (b == best.end() ? best.size() >= 4000 : b->second.first <= off)) return;
+    if (std::string png = c.bytes(2); !png.compare(0, 4, "\x89PNG")) best[host] = {off, std::move(png)};
+  });
+  if (!best.empty()) MakeDirs(Join(dir, L"Icons"));
+  for (auto& b : best) WriteAll(IconFile(dir, b.first), b.second.second);
 }
 
 // What an extension has saved, such as its options. The engine keeps it in the same way under the same id, so it can be
@@ -366,13 +391,14 @@ static void CopyExtensionData(const std::wstring& prof, const std::wstring& engi
   }
 }
 
-void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) {
+void ImportChrome(Profile* p, const Json& what, std::function<void(std::wstring, int, int)> step, std::function<void(Json)> done) {
   std::wstring d = what[L"dir"].Str(), pid = p->id;
   if (!PlainName(d)) { done(Json::Obj()); return; }
   std::wstring prof = Join(ChromeDir(), d);
   std::vector<std::wstring> want;
   for (auto& e : what[L"extensions"].a) want.push_back(e.Str());
   const bool wantB = what[L"bookmarks"].Truth(), wantH = what[L"history"].Truth(), wantS = what[L"settings"].Truth(), wantT = what[L"tabs"].Truth();
+  const std::wstring home = p->dir;
   std::vector<std::wstring> had;
   for (auto& e : p->exts) had.push_back(e.id);
   WithProfile(p, [=](ICoreWebView2Profile* e) {
@@ -384,6 +410,7 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
       auto rows = std::make_shared<std::vector<Row>>();
       bool gotB = wantB && LoadJson(Join(prof, L"Bookmarks"), *bm);
       bool gotH = wantH && ReadHistory(Join(prof, L"History"), *rows);
+      if (wantB || wantH || wantT) ReadIcons(Join(prof, L"Favicons"), home);
       auto exts = std::make_shared<std::vector<Found>>();
       if (!want.empty()) for (auto& f : FindExtensions(prof)) if (std::find(want.begin(), want.end(), f.id) != want.end()) exts->push_back(f);
       if (!engine.empty()) for (auto& f : *exts) if (std::find(had.begin(), had.end(), f.id) == had.end()) CopyExtensionData(prof, engine, f.id);
@@ -392,6 +419,7 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
       Post([=] {
         Profile* p = FindProfile(pid);
         if (!p) return;
+        std::erase_if(p->icons, [](auto& k) { return !k.second; });  // they may be there now
         auto res = std::make_shared<Json>(Json::Obj());
         if (wantB) res->Set(L"bookmarks", gotB ? p->bookmarks.ImportChrome(*bm, L"From Chrome") : -1);
         if (wantH) {
@@ -423,6 +451,7 @@ void ImportChrome(Profile* p, const Json& what, std::function<void(Json)> done) 
           const Found& f = (*exts)[i];
           std::wstring name = f.info.name, id = f.id;
           const bool on = f.enabled;
+          step(name, (int)i + 1, (int)exts->size());
           InstallFolder(p, f.dir, true, [=](std::wstring err, std::wstring) {
             Json e = Json::Obj();
             e.Set(L"name", name);

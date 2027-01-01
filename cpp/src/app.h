@@ -77,6 +77,11 @@ struct Profile {
   std::vector<std::function<void()>> whenAds;
   int adJob = 0;                          // counts the ad blocker's changes: see adblock.cpp
   bool synced = false;                    // settings and extensions have been handed to the engine
+  ComPtr<ICoreWebView2Controller> helper; // a hidden view for when no page is open: see WithProfile
+  bool helperComing = false;
+  int helperBusy = 0;                     // work the engine hasn't finished
+  ULONGLONG helperMade = 0;
+  std::vector<std::function<void(ICoreWebView2Profile*)>> whenHelper;
   enum { Gone, Restoring, Ready } cookies = Gone;  // the session's cookies: see cookies.cpp
   std::vector<std::function<void()>> whenCookies;
   std::string cookieText;                 // as last written
@@ -230,10 +235,12 @@ extern App g;
 // app.cpp
 void Post(std::function<void()> f);                       // run later on the main thread
 void Background(std::function<void()> f);                 // run on a worker thread
+void Later(int ms, std::function<void()> f);              // run on the main thread after a while
 void Log(const wchar_t* f, ...);
 Profile* AddProfile(const std::wstring& id, const std::wstring& name, int color);
 Profile* FindProfile(const std::wstring& id);
 void SaveProfiles();
+std::wstring IconFile(const std::wstring& profileDir, const std::wstring& host);
 void SaveSession();
 bool OpenSession(const Json& windows, Window* into = nullptr);  // as SaveSession wrote them
 void AddResting(Window* w, const std::vector<NavEntry>& v);  // tabs that load when they're picked
@@ -289,7 +296,7 @@ void Toast(Window* w, const std::wstring& text);
 bool IsOwnPage(const std::wstring& url);
 std::wstring ToEngine(const std::wstring& url);           // feather://settings -> the address the engine sees
 std::wstring FromEngine(const std::wstring& url);
-std::string PageFor(const std::wstring& url, std::wstring& type);
+std::string PageFor(Profile* p, const std::wstring& url, std::wstring& type);
 void PageMessage(Tab* t, const Json& m);
 void ChangeSettings(Json v);                              // takes over what `v` has, everywhere
 void OpenOwn(Window* w, const std::wstring& name);        // e.g. "settings"; reuses an open one
@@ -330,7 +337,8 @@ void ClearLogins(Profile* p, double since);
 
 // import.cpp
 Json ScanChrome();
-void ImportChrome(Profile* p, const Json& what, std::function<void(Json result)> done);
+// `step` hears about each extension before it's added: which one, of how many.
+void ImportChrome(Profile* p, const Json& what, std::function<void(std::wstring name, int at, int of)> step, std::function<void(Json result)> done);
 
 // gfx.cpp
 HBITMAP PngToBitmap(const std::string& png, int size);

@@ -1,9 +1,10 @@
 //! Brings bookmarks, history, settings, open tabs and extensions over from Google Chrome. Only reads Chrome's files, never changes them.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -350,21 +351,92 @@ struct Row {
 }
 
 fn read_history(file: &Path) -> Option<Vec<Row>> {
-    // Chrome keeps the file locked while it runs, so read a copy.
-    let copy = std::env::temp_dir().join(format!("feather-{}-{}.db", std::process::id(), (now() * 1000.0) as u64));
-    std::fs::copy(file, &copy).ok()?;
-    let rows = unsafe { read_rows(&copy) };
-    let _ = std::fs::remove_file(&copy);
-    let _ = std::fs::remove_file(format!("{}-journal", copy.display()));
-    rows
+    let mut l = vec![];
+    const SQL: &CStr = c"SELECT url,title,last_visit_time,visit_count,typed_count FROM urls WHERE hidden=0 ORDER BY last_visit_time DESC LIMIT 20000";
+    query(file, SQL, |c| {
+        let r = Row { url: c.text(0), title: c.text(1), last: c.number(2) as f64 / 1e6 - 11_644_473_600.0, visits: c.number(3), typed: c.number(4) };
+        if r.url.starts_with("http") {
+            l.push(r);
+        }
+    })?;
+    Some(l)
 }
 
-unsafe fn read_rows(file: &Path) -> Option<Vec<Row>> {
+/// The websites' icons, by host: for each the one whose size is nearest to the 32 dots that Feather draws from.
+fn read_icons(file: &Path, profile_dir: &Path) {
+    let (mut best, mut have) = (HashMap::<String, (i64, Vec<u8>)>::new(), HashMap::<String, bool>::new());
+    const SQL: &CStr = c"SELECT m.page_url,b.width,b.image_data FROM icon_mapping m JOIN favicon_bitmaps b ON b.icon_id=m.icon_id WHERE b.width>=16 ORDER BY m.id DESC LIMIT 60000";
+    query(file, SQL, |c| {
+        let url = c.text(0);
+        let host = url_host(&url);
+        if !url.starts_with("http") || host.is_empty() {
+            return;
+        }
+        // Feather may have seen it since.
+        if *have.entry(host.clone()).or_insert_with(|| icon_file(profile_dir, &host).exists()) {
+            return;
+        }
+        let off = (c.number(1) - 32).abs();
+        if best.get(&host).map_or(best.len() >= 4000, |b| b.0 <= off) {
+            return;
+        }
+        let png = c.bytes(2);
+        if png.starts_with(b"\x89PNG") {
+            best.insert(host, (off, png));
+        }
+    });
+    if !best.is_empty() {
+        let _ = std::fs::create_dir_all(profile_dir.join("Icons"));
+    }
+    for (host, (_, png)) in best {
+        write_all(&icon_file(profile_dir, &host), &png);
+    }
+}
+
+type Text = unsafe extern "system" fn(*mut c_void, c_int) -> *const c_char; // also blob
+type Int = unsafe extern "system" fn(*mut c_void, c_int) -> i64;
+type Bytes = unsafe extern "system" fn(*mut c_void, c_int) -> c_int;
+/// One row of an answer.
+struct Cells {
+    st: *mut c_void,
+    text: Text,
+    blob: Text,
+    size: Bytes,
+    int: Int,
+}
+impl Cells {
+    fn text(&self, i: c_int) -> String {
+        // SQLite ends its text with a zero and keeps it until the next step.
+        unsafe {
+            let p = (self.text)(self.st, i);
+            if p.is_null() { String::new() } else { CStr::from_ptr(p).to_string_lossy().into_owned() }
+        }
+    }
+    fn number(&self, i: c_int) -> i64 {
+        unsafe { (self.int)(self.st, i) }
+    }
+    fn bytes(&self, i: c_int) -> Vec<u8> {
+        unsafe {
+            let (p, n) = ((self.blob)(self.st, i), (self.size)(self.st, i));
+            if p.is_null() || n <= 0 { vec![] } else { std::slice::from_raw_parts(p.cast::<u8>(), n as usize).to_vec() }
+        }
+    }
+}
+
+fn query(file: &Path, sql: &CStr, row: impl FnMut(&Cells)) -> Option<()> {
+    static N: AtomicU32 = AtomicU32::new(0);
+    // Chrome keeps the file locked while it runs, so read a copy.
+    let copy = std::env::temp_dir().join(format!("feather-{}-{}-{}.db", std::process::id(), (now() * 1000.0) as u64, N.fetch_add(1, Ordering::Relaxed)));
+    std::fs::copy(file, &copy).ok()?;
+    let r = unsafe { query_copy(&copy, sql, row) };
+    let _ = std::fs::remove_file(&copy);
+    let _ = std::fs::remove_file(format!("{}-journal", copy.display()));
+    r
+}
+unsafe fn query_copy(file: &Path, sql: &CStr, mut row: impl FnMut(&Cells)) -> Option<()> {
     type Open = unsafe extern "system" fn(*const c_char, *mut *mut c_void, c_int, *const c_char) -> c_int;
     type Prepare = unsafe extern "system" fn(*mut c_void, *const c_char, c_int, *mut *mut c_void, *mut *const c_char) -> c_int;
     type Step = unsafe extern "system" fn(*mut c_void) -> c_int; // also finalize and close
-    type Text = unsafe extern "system" fn(*mut c_void, c_int) -> *const c_char;
-    type Int = unsafe extern "system" fn(*mut c_void, c_int) -> i64;
     unsafe {
         let m = LoadLibraryExW(w!("winsqlite3.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
         // Each name is SQLite's own, and the types above are the ones its documentation gives.
@@ -375,33 +447,30 @@ unsafe fn read_rows(file: &Path) -> Option<Vec<Row>> {
         }
         let (open, prepare) = (get!("sqlite3_open_v2", Open), get!("sqlite3_prepare_v2", Prepare));
         let (step, finalize, close) = (get!("sqlite3_step", Step), get!("sqlite3_finalize", Step), get!("sqlite3_close", Step));
-        let (text, int) = (get!("sqlite3_column_text", Text), get!("sqlite3_column_int64", Int));
-        let (mut db, mut st, mut rows) = (null_mut(), null_mut(), None);
+        let (text, blob) = (get!("sqlite3_column_text", Text), get!("sqlite3_column_blob", Text));
+        let (size, int) = (get!("sqlite3_column_bytes", Bytes), get!("sqlite3_column_int64", Int));
+        let (mut db, mut st) = (null_mut(), null_mut());
         let path = CString::new(path_str(file)).ok()?;
-        const SQL: &CStr = c"SELECT url,title,last_visit_time,visit_count,typed_count FROM urls WHERE hidden=0 ORDER BY last_visit_time DESC LIMIT 20000";
         // 2 = read and write: it may need to finish Chrome's last change in the copy.
-        if open(path.as_ptr(), &mut db, 2, null_mut()) == 0 && prepare(db, SQL.as_ptr(), -1, &mut st, null_mut()) == 0 {
-            let get_text = |i| {
-                let p = text(st, i);
-                if p.is_null() { String::new() } else { CStr::from_ptr(p).to_string_lossy().into_owned() }
-            };
-            let mut l = vec![];
+        let ok = open(path.as_ptr(), &mut db, 2, null_mut()) == 0 && prepare(db, sql.as_ptr(), -1, &mut st, null_mut()) == 0;
+        if ok {
+            let c = Cells { st, text, blob, size, int };
             while step(st) == 100 {
-                let r = Row { url: get_text(0), title: get_text(1), last: int(st, 2) as f64 / 1e6 - 11_644_473_600.0, visits: int(st, 3), typed: int(st, 4) };
-                if r.url.starts_with("http") {
-                    l.push(r);
-                }
+                row(&c);
             }
-            rows = Some(l);
         }
         finalize(st);
         close(db);
-        rows
+        ok.then_some(())
     }
 }
 
+/// Hears which extension is next, and how many come after it.
+type Step = Box<dyn Fn(&str, usize)>;
+
 /// Brings over what was ticked on the import page. `done` gets what came of it.
-pub fn run(p: &Rc<Profile>, what: &Value, done: impl FnOnce(Value) + 'static) {
+/// `step` hears about each extension before it's added.
+pub fn run(p: &Rc<Profile>, what: &Value, step: impl Fn(&str, usize, usize) + 'static, done: impl FnOnce(Value) + 'static) {
     let dir = what.str("dir");
     if !plain_name(&dir) {
         return done(json!({}));
@@ -410,6 +479,7 @@ pub fn run(p: &Rc<Profile>, what: &Value, done: impl FnOnce(Value) + 'static) {
     let want: Vec<String> = what.list("extensions").iter().filter_map(|v| v.as_str().map(String::from)).collect();
     let (want_marks, want_history, pid) = (what.truth("bookmarks", false), what.truth("history", false), p.id.clone());
     let (want_settings, want_tabs) = (what.truth("settings", false), what.truth("tabs", false));
+    let home = p.dir.clone();
     let had: Vec<String> = p.exts.borrow().iter().map(|e| e.id.clone()).collect();
     extensions::with_profile(p, move |e| {
         // Where the engine keeps what this profile's extensions save.
@@ -417,6 +487,9 @@ pub fn run(p: &Rc<Profile>, what: &Value, done: impl FnOnce(Value) + 'static) {
         let read = move || {
             let marks = if want_marks { load_json(&dir.join("Bookmarks")) } else { None };
             let rows = if want_history { read_history(&dir.join("History")) } else { None };
+            if want_marks || want_history || want_tabs {
+                read_icons(&dir.join("Favicons"), &home);
+            }
             let exts: Vec<Found> = if want.is_empty() { vec![] } else { find_extensions(&dir).into_iter().filter(|f| want.contains(&f.id)).collect() };
             for f in exts.iter().filter(|f| !engine.is_empty() && !had.contains(&f.id)) {
                 copy_extension_data(&dir, Path::new(&engine), &f.id);
@@ -425,6 +498,7 @@ pub fn run(p: &Rc<Profile>, what: &Value, done: impl FnOnce(Value) + 'static) {
         };
         background(read, move |(marks, rows, exts, settings, tabs)| {
             let Some(p) = app().profile(&pid) else { return };
+            p.retry_icons(); // they may be there now
             let mut result = json!({});
             if want_marks {
                 result["bookmarks"] = marks.map_or(-1, |m| p.bookmarks.borrow_mut().import_chrome(&m, "From Chrome") as i64).into();
@@ -462,13 +536,15 @@ pub fn run(p: &Rc<Profile>, what: &Value, done: impl FnOnce(Value) + 'static) {
             }
             result["extensions"] = json!([]);
             app().refresh();
-            next_extension(pid, exts.into_iter(), result, Box::new(done));
+            let of = exts.len();
+            next_extension(pid, exts.into_iter(), result, Box::new(move |name, left| step(name, of - left, of)), Box::new(done));
         });
     });
 }
 /// One extension after another, so a big one doesn't hold up the rest of the browser.
-fn next_extension(pid: String, mut left: std::vec::IntoIter<Found>, mut result: Value, done: Box<dyn FnOnce(Value)>) {
+fn next_extension(pid: String, mut left: std::vec::IntoIter<Found>, mut result: Value, step: Step, done: Box<dyn FnOnce(Value)>) {
     let (Some(f), Some(p)) = (left.next(), app().profile(&pid)) else { return done(result) };
+    step(&f.name, left.len());
     extensions::install_folder(&p, f.dir, true, Box::new(move |r| {
         if let Some(p) = app().profile(&pid).filter(|_| r.is_ok() && !f.enabled) {
             extensions::enable(&p, &f.id, false);
@@ -476,7 +552,7 @@ fn next_extension(pid: String, mut left: std::vec::IntoIter<Found>, mut result: 
         if let Some(l) = result["extensions"].as_array_mut() {
             l.push(json!({"name": f.name, "error": r.err().unwrap_or_default()}));
         }
-        next_extension(pid, left, result, done);
+        next_extension(pid, left, result, step, done);
     }));
 }
 

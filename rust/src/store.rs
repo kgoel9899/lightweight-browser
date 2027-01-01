@@ -539,13 +539,13 @@ mod tests {
         let mut s = Settings::default();
         s.update(&json!({"sleepAfter": 1, "search": "nonsense", "theme": 9, "neverSleep": [" Mail.Google.com ", ""], "reopen": "yes"}));
         assert_eq!((s.sleep_after, s.theme, s.reopen), (5, 2, false));
+        assert!(s.search.contains("google"));
+        assert_eq!(s.never_sleep, ["mail.google.com"]);
         // From before there were two settings.
         s.update(&json!({"restore": false, "startPages": ["https://example.com/"]}));
         assert_eq!((s.reopen, s.keep_cookies, s.start_pages.len()), (false, false, 1));
         let mut s = Settings::default();
         s.update(&json!({"restore": true, "startPages": ["https://example.com/"]}));
         assert_eq!((s.reopen, s.keep_cookies, s.start_pages.len()), (false, true, 0));
-        assert!(s.search.contains("google"));
-        assert_eq!(s.never_sleep, ["mail.google.com"]);
     }
 }
